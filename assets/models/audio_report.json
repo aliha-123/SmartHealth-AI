@@ -1,0 +1,23 @@
+{
+ "resp_cough": {
+  "cv_auc": 0.6668,
+  "cv_pr_auc": 0.596,
+  "cv_recall_at_0.5": 0.4387,
+  "n": 2529,
+  "positives": 1060
+ },
+ "resp_breath": {
+  "cv_auc": 0.6537,
+  "cv_pr_auc": 0.5517,
+  "cv_recall_at_0.5": 0.3591,
+  "n": 2291,
+  "positives": 866
+ },
+ "resp_lung": {
+  "cv_auc": 0.7499,
+  "cv_pr_auc": 0.5833,
+  "cv_recall_at_0.5": 0.3713,
+  "n": 2496,
+  "positives": 711
+ }
+}

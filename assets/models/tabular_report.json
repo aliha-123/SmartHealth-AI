@@ -1,0 +1,138 @@
+{
+ "diabetes_future": {
+  "internal_test": {
+   "auc": 0.9155,
+   "pr_auc": 0.2937,
+   "recall_at_threshold": 0.7988,
+   "flagged_share": 0.1496,
+   "brier": 0.01589,
+   "n": 42363,
+   "positives": 835
+  },
+  "external_japan": {
+   "auc": 0.838,
+   "pr_auc": 0.1503,
+   "recall_at_threshold": 0.6139,
+   "flagged_share": 0.15,
+   "brier": 0.02197,
+   "n": 15463,
+   "positives": 373,
+   "scenario": "Japan NAGALA, future diabetes, same task"
+  },
+  "external_bangladesh_no_glucose": {
+   "auc": 0.6859,
+   "pr_auc": 0.1225,
+   "recall_at_threshold": 0.3363,
+   "flagged_share": 0.15,
+   "brier": 0.06009,
+   "n": 5373,
+   "positives": 342,
+   "scenario": "Bangladesh DiaHealth, current diabetes, glucose hidden (questions + BP only)"
+  },
+  "internal_test_no_glucose": {
+   "auc": 0.8422,
+   "pr_auc": 0.0908,
+   "recall_at_threshold": 0.8012,
+   "flagged_share": 0.2742,
+   "brier": 0.0185,
+   "n": 42363,
+   "positives": 835
+  },
+  "internal_test_no_bp": {
+   "auc": 0.9143,
+   "pr_auc": 0.2921,
+   "recall_at_threshold": 0.7964,
+   "flagged_share": 0.1495,
+   "brier": 0.01592,
+   "n": 42363,
+   "positives": 835
+  },
+  "internal_test_questions_only": {
+   "auc": 0.8382,
+   "pr_auc": 0.0853,
+   "recall_at_threshold": 0.812,
+   "flagged_share": 0.2838,
+   "brier": 0.01856,
+   "n": 42363,
+   "positives": 835
+  }
+ },
+ "diabetes_now": {
+  "internal_test": {
+   "auc": 0.8044,
+   "pr_auc": 0.2592,
+   "recall_at_threshold": 0.5294,
+   "flagged_share": 0.1526,
+   "brier": 0.05267,
+   "n": 1075,
+   "positives": 68
+  },
+  "internal_test_no_bp": {
+   "auc": 0.7735,
+   "pr_auc": 0.2516,
+   "recall_at_threshold": 0.4853,
+   "flagged_share": 0.1274,
+   "brier": 0.05327,
+   "n": 1075,
+   "positives": 68
+  },
+  "internal_test_questions_only": {
+   "auc": 0.7735,
+   "pr_auc": 0.2516,
+   "recall_at_threshold": 0.4853,
+   "flagged_share": 0.1274,
+   "brier": 0.05327,
+   "n": 1075,
+   "positives": 68
+  }
+ },
+ "hypertension": {
+  "internal_test": {
+   "auc": 0.7941,
+   "pr_auc": 0.3842,
+   "recall_at_threshold": 0.4308,
+   "flagged_share": 0.1509,
+   "brier": 0.10141,
+   "n": 42358,
+   "positives": 5875
+  },
+  "external_japan": {
+   "auc": 0.7854,
+   "pr_auc": 0.1949,
+   "recall_at_threshold": 0.4606,
+   "flagged_share": 0.15,
+   "brier": 0.05704,
+   "n": 15463,
+   "positives": 964,
+   "scenario": "Japan NAGALA"
+  },
+  "external_bangladesh": {
+   "auc": 0.689,
+   "pr_auc": 0.6057,
+   "recall_at_threshold": 0.2477,
+   "flagged_share": 0.15,
+   "brier": 0.30099,
+   "n": 5373,
+   "positives": 2241,
+   "scenario": "Bangladesh DiaHealth (age, sex, BMI, family history only)"
+  },
+  "internal_test_no_glucose": {
+   "auc": 0.7911,
+   "pr_auc": 0.3802,
+   "recall_at_threshold": 0.4242,
+   "flagged_share": 0.1497,
+   "brier": 0.10181,
+   "n": 42358,
+   "positives": 5875
+  },
+  "internal_test_questions_only": {
+   "auc": 0.7911,
+   "pr_auc": 0.3802,
+   "recall_at_threshold": 0.4242,
+   "flagged_share": 0.1497,
+   "brier": 0.10181,
+   "n": 42358,
+   "positives": 5875
+  }
+ }
+}

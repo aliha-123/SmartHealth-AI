@@ -1,0 +1,78 @@
+name: smarthealth_ai
+description: "SmartHealth AI - offline-first health screening for rural Pakistan (diabetes, blood pressure, anemia, jaundice, breathing)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+
+  # state + storage
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  hive_ce: ^2.11.0
+  hive_ce_flutter: ^2.3.0
+
+  # charts, reports, sharing
+  fl_chart: ^1.0.0
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  qr_flutter: ^4.1.0
+  share_plus: ^11.0.0
+
+  # camera, image, audio
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  record: ^6.0.0
+  path_provider: ^2.1.4
+  google_mlkit_text_recognition: ^0.15.0
+
+  # devices + sensors
+  flutter_blue_plus: ^1.35.0
+  health: ^13.0.0
+  sensors_plus: ^6.1.1
+  geolocator: ^14.0.0
+
+  # phone features
+  url_launcher: ^6.3.1
+  flutter_local_notifications: ^19.0.0
+  timezone: ^0.10.0
+  flutter_timezone: ^4.1.0
+  flutter_tts: ^4.2.0
+  speech_to_text: ^7.0.0
+  home_widget: ^0.8.0
+  audioplayers: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/models/
+    - assets/images/
+    - assets/data/
+    - assets/pdf_fonts/
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
+        - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
+          weight: 700

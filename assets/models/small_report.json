@@ -1,0 +1,37 @@
+{
+ "anemia_eyelid": {
+  "cv_auc": 0.7423,
+  "cv_pr_auc": 0.7422,
+  "cv_recall_at_0.5": 0.7087,
+  "n": 497,
+  "positives": 254
+ },
+ "anemia_child_risk": {
+  "cv_auc": 0.5283,
+  "cv_pr_auc": 0.6212,
+  "cv_recall_at_0.5": 0.8596,
+  "n": 751,
+  "positives": 463
+ },
+ "anemia_cbc": {
+  "cv_auc": 0.9998,
+  "cv_pr_auc": 0.9999,
+  "cv_recall_at_0.5": 1.0,
+  "n": 1326,
+  "positives": 915
+ },
+ "jaundice_bili": {
+  "cv_mae": 2.396,
+  "cv_corr": 0.7922,
+  "n": 2235,
+  "cv_within_3mg": 0.6984,
+  "cv_recall_bili_ge_15_flagged_at_12": 0.8878
+ },
+ "jaundice_treat": {
+  "cv_auc": 0.8554,
+  "cv_pr_auc": 0.7864,
+  "cv_recall_at_0.5": 0.7685,
+  "n": 2235,
+  "positives": 933
+ }
+}

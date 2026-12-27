@@ -3,6 +3,8 @@ name: Build SmartHealth AI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - smarthealth_src.tar.xz
   pull_request:
   workflow_dispatch:
 

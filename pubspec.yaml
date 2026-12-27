@@ -49,6 +49,10 @@ dependencies:
   home_widget: ^0.8.0
   audioplayers: ^6.1.0
 
+# image 4.11 calls ZLibDecoder.decodeLazy, which needs archive 4.8+
+dependency_overrides:
+  archive: ^4.8.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

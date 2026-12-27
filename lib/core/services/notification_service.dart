@@ -15,8 +15,10 @@ class NotificationService {
     if (kIsWeb || _ready) return;
     try {
       tzdata.initializeTimeZones();
-      final name = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(name.identifier));
+      // flutter_timezone returns a String in some versions and a TimezoneInfo in others
+      final dynamic info = await FlutterTimezone.getLocalTimezone();
+      final String name = info is String ? info : info.identifier as String;
+      tz.setLocalLocation(tz.getLocation(name));
     } catch (_) {
       try {
         tz.setLocalLocation(tz.getLocation('Asia/Karachi'));

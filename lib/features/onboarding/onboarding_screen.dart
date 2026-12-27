@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/data/app_state.dart';
-import '../../core/data/models.dart';
 import '../../core/devices/health_service.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/notification_service.dart';

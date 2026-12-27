@@ -92,6 +92,12 @@ edit(f'{ROOT}/android/app/src/main/AndroidManifest.xml', manifest)
 def gradle(s):
     s = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 26', s)
     s = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 26', s)
+    # Android lint crashes on some plugins (List.removeLast on JDK 17); it is only a style checker
+    if 'checkReleaseBuilds' not in s:
+        if '.kts' in CURRENT[0]:
+            s = re.sub(r'(^android\s*\{)', r'\1\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', s, count=1, flags=re.M)
+        else:
+            s = re.sub(r'(^android\s*\{)', r'\1\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }', s, count=1, flags=re.M)
     # flutter_local_notifications needs Java 8+ API desugaring
     if 'CoreLibraryDesugaring' not in s and 'coreLibraryDesugaring' not in s:
         kts = '.kts' in CURRENT[0]

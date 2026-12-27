@@ -261,7 +261,12 @@ class _TrendsScreenState extends State<TrendsScreen> {
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44, getTitlesWidget: (v, meta) => SideTitleWidget(meta: meta, child: Text(v.round().toString(), style: context.tt.labelSmall)))),
+          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44, getTitlesWidget: (v, meta) {
+            // hide the extra min/max label when it is not on the grid step (it overlaps the next label)
+            final offStep = (v % meta.appliedInterval).abs() > 0.01 && (meta.appliedInterval - v % meta.appliedInterval).abs() > 0.01;
+            if ((v == meta.max || v == meta.min) && offStep) return const SizedBox.shrink();
+            return SideTitleWidget(meta: meta, child: Text(v.round().toString(), style: context.tt.labelSmall));
+          })),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,

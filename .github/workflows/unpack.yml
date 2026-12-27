@@ -1,0 +1,27 @@
+name: Unpack project source
+
+on:
+  push:
+    paths:
+      - smarthealth_src.tar.xz
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archive and commit files
+        run: |
+          if [ ! -f smarthealth_src.tar.xz ]; then echo "nothing to unpack"; exit 0; fi
+          tar -xJf smarthealth_src.tar.xz
+          git rm -q --cached smarthealth_src.tar.xz
+          rm -f smarthealth_src.tar.xz
+          git config user.name "Aliha Iqbal"
+          git config user.email "alihaiqbal78@gmail.com"
+          git add -A
+          git commit -m "Add SmartHealth AI app source (Flutter, AI models, tests, docs)"
+          git push

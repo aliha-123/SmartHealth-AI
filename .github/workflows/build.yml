@@ -1,0 +1,109 @@
+name: Build SmartHealth AI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  FLUTTER_CHANNEL: stable
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Create platform folders if missing
+        run: |
+          [ -d android ] || flutter create --platforms=android,ios,web --org pk.smarthealth --project-name smarthealth_ai .
+          rm -f test/widget_test.dart
+          python3 tool/configure_platforms.py
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+  android:
+    name: Android APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Create platform folders if missing
+        run: |
+          [ -d android ] || flutter create --platforms=android,ios,web --org pk.smarthealth --project-name smarthealth_ai .
+          rm -f test/widget_test.dart
+          python3 tool/configure_platforms.py
+      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartHealth-AI-android
+          path: build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    name: iPhone build (unsigned)
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Create platform folders if missing
+        run: |
+          [ -d ios ] || flutter create --platforms=android,ios,web --org pk.smarthealth --project-name smarthealth_ai .
+          rm -f test/widget_test.dart
+          python3 tool/configure_platforms.py
+      - run: flutter build ios --release --no-codesign
+      - run: cd build/ios/iphoneos && zip -qr SmartHealth-AI-ios-unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartHealth-AI-ios-unsigned
+          path: build/ios/iphoneos/SmartHealth-AI-ios-unsigned.zip
+
+  web:
+    name: Web demo (GitHub Pages)
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Create platform folders if missing
+        run: |
+          [ -d web ] || flutter create --platforms=android,ios,web --org pk.smarthealth --project-name smarthealth_ai .
+          rm -f test/widget_test.dart
+          python3 tool/configure_platforms.py
+      - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

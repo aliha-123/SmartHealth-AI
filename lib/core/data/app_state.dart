@@ -376,24 +376,36 @@ class AppState extends ChangeNotifier {
     final me = activeProfile;
     if (me == null) return;
     final now = DateTime.now();
+    final newReadings = <Reading>[];
+    final newDiary = <DiaryEntry>[];
     for (var d = 29; d >= 0; d--) {
       final day = now.subtract(Duration(days: d));
       final morning = DateTime(day.year, day.month, day.day, 7, 30);
       final evening = DateTime(day.year, day.month, day.day, 20, 15);
       final drift = (29 - d) * -0.6;
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'glucose', value: 128 + drift + (d % 5) * 4.0 - (d % 3) * 3.0, time: morning, tag: 'fasting'));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'glucose', value: 128 + drift + (d % 5) * 4.0 - (d % 3) * 3.0, time: morning, tag: 'fasting'));
       if (d % 2 == 0) {
-        await addReading(Reading(id: newId(), profileId: me.id, type: 'glucose', value: 168 + drift + (d % 4) * 6.0, time: morning.add(const Duration(hours: 5)), tag: 'after_meal'));
+        newReadings.add(Reading(id: newId(), profileId: me.id, type: 'glucose', value: 168 + drift + (d % 4) * 6.0, time: morning.add(const Duration(hours: 5)), tag: 'after_meal'));
       }
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'bp', value: 142 - (29 - d) * 0.3 + (d % 3) * 2.0, value2: 91 - (29 - d) * 0.15 + (d % 2) * 1.0, time: morning.add(const Duration(minutes: 10)), tag: 'morning'));
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'bp', value: 138 - (29 - d) * 0.3 + (d % 4) * 1.5, value2: 88 - (29 - d) * 0.1, time: evening, tag: 'evening'));
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'steps', value: 3200 + (29 - d) * 120.0 + (d % 4) * 500, time: DateTime(day.year, day.month, day.day, 23), source: DataSource.device));
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'sleep', value: 6.2 + (d % 3) * 0.5, time: DateTime(day.year, day.month, day.day, 6), source: DataSource.device));
-      await addReading(Reading(id: newId(), profileId: me.id, type: 'pulse', value: 78 + (d % 5) * 2.0, time: morning, source: DataSource.device));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'bp', value: 142 - (29 - d) * 0.3 + (d % 3) * 2.0, value2: 91 - (29 - d) * 0.15 + (d % 2) * 1.0, time: morning.add(const Duration(minutes: 10)), tag: 'morning'));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'bp', value: 138 - (29 - d) * 0.3 + (d % 4) * 1.5, value2: 88 - (29 - d) * 0.1, time: evening, tag: 'evening'));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'steps', value: 3200 + (29 - d) * 120.0 + (d % 4) * 500, time: DateTime(day.year, day.month, day.day, 23), source: DataSource.device));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'sleep', value: 6.2 + (d % 3) * 0.5, time: DateTime(day.year, day.month, day.day, 6), source: DataSource.device));
+      newReadings.add(Reading(id: newId(), profileId: me.id, type: 'pulse', value: 78 + (d % 5) * 2.0, time: morning, source: DataSource.device));
       if (d % 3 == 0) {
-        await addDiary(DiaryEntry(id: newId(), profileId: me.id, time: evening, kind: 'checkin', data: {'mood': 2 + d % 3, 'sleep': 2, 'water': 5 + d % 4, 'symptoms': <String>[]}));
+        newDiary.add(DiaryEntry(id: newId(), profileId: me.id, time: evening, kind: 'checkin', data: {'mood': 2 + d % 3, 'sleep': 2, 'water': 5 + d % 4, 'symptoms': <String>[]}));
       }
     }
+    // write everything in one batch (much faster than one write + rebuild per reading)
+    readings
+      ..addAll(newReadings)
+      ..sort((a, b) => a.time.compareTo(b.time));
+    diary
+      ..addAll(newDiary)
+      ..sort((a, b) => a.time.compareTo(b.time));
+    await _readings.putAll({for (final r in newReadings) r.id: jsonEncode(r.toJson())});
+    await _diary.putAll({for (final d in newDiary) d.id: jsonEncode(d.toJson())});
+    notifyListeners();
     setFlag('demoLoaded', true);
   }
 }

@@ -123,6 +123,23 @@ for dirpath, _, files in os.walk(f'{ROOT}/android/app/src/main'):
             edit(os.path.join(dirpath, f), lambda s: s.replace('io.flutter.embedding.android.FlutterActivity', 'io.flutter.embedding.android.FlutterFragmentActivity')
                  .replace(': FlutterActivity()', ': FlutterFragmentActivity()').replace('extends FlutterActivity', 'extends FlutterFragmentActivity'))
 
+# R8: ML Kit text recognition references optional script packs (Chinese, Devanagari, Japanese, Korean)
+# that we don't ship. Flutter's Gradle plugin picks up android/app/proguard-rules.pro automatically.
+PROGUARD = """# SmartHealth AI
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
+"""
+if os.path.isdir(f'{ROOT}/android/app'):
+    pg = f'{ROOT}/android/app/proguard-rules.pro'
+    old = open(pg).read() if os.path.exists(pg) else ''
+    if 'mlkit.vision.text.chinese' not in old:
+        open(pg, 'w').write(old + PROGUARD)
+        print('wrote android/app/proguard-rules.pro')
+
 # home-screen widget (D5)
 RECEIVER = '''        <receiver android:name=".SmartHealthWidgetProvider" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

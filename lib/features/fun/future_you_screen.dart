@@ -182,7 +182,7 @@ class _RiskRow extends StatelessWidget {
             duration: const Duration(milliseconds: 600),
             builder: (_, x, __) => ClipRRect(
               borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(value: x.clamp(0.0, 1.0), minHeight: 10, color: AppColors.risk(v.round()), backgroundColor: context.cs.surfaceContainerHigh),
+              child: LinearProgressIndicator(value: x.clamp(0.0, 1.0), minHeight: 10, color: v >= 70 ? AppColors.red : (v >= 40 ? AppColors.amber : AppColors.green), backgroundColor: context.cs.surfaceContainerHigh),
             ),
           ),
         ),

@@ -299,8 +299,8 @@ ScreeningResult assessDiabetes(DiabetesInput i, {DateTime? now}) {
     details: {
       'p_future_3y': fut.value,
       'p_now': nowM.value,
-      'pct_future': pctF,
-      'pct_now': pctN,
+      'pct_future': fut.percentile,
+      'pct_now': nowM.percentile,
       'rule': rule,
       'idrs': base.score,
       'idrs_level': base.level,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/services/tts_service.dart';
-import '../../widgets/dr_sehat.dart';
 import '../../widgets/ui.dart';
 import '../chat/chat_screen.dart';
 

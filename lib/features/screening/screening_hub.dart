@@ -18,7 +18,7 @@ import '../tests/camera_pulse_screen.dart';
 import '../tests/cough_counter_screen.dart';
 import '../tests/hr_recovery_screen.dart';
 import '../tests/sit_stand_screen.dart';
-import '../voice/voice_checkup_screen.dart';
+import '../voice/talk_checkup_screen.dart';
 import 'anemia_flow.dart';
 import 'bp_flow.dart';
 import 'diabetes_flow.dart';
@@ -102,7 +102,7 @@ class ScreeningHub extends StatelessWidget {
           }),
           SectionHeader(context.tr('fitness_tests'), subtitle: context.tr('fitness_tests_sub')),
           OptionGrid(minTile: 220, children: [
-            _TestTile(Icons.mic_rounded, 'vc_title', 'vc_menu_sub', () => const VoiceCheckupScreen()),
+            _TestTile(Icons.mic_rounded, 'vc_title', 'vc_menu_sub', () => const TalkCheckupScreen()),
             _TestTile(Icons.favorite_rounded, 'pulse_title', 'pulse_menu_sub', () => const CameraPulseScreen()),
             _TestTile(Icons.chair_alt_rounded, 'test_sit_stand', 'test_sit_stand_sub', () => const SitStandScreen()),
             _TestTile(Icons.stairs_rounded, 'test_hr_recovery', 'test_hr_recovery_sub', () => const HrRecoveryScreen()),

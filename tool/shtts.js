@@ -31,8 +31,12 @@
   }
   // On phones the first sentence must start inside a tap. Every tap until then plays a silent,
   // empty sentence, which unlocks speech for the rest of the visit.
+  var touch = false;
+  try { touch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0; } catch (e) {}
   function unlock() {
-    if (unlocked || !s) return;
+    unlockAudio();
+    // computers allow speech after any click; only phones and tablets need the silent sentence
+    if (unlocked || !s || !touch) return;
     try {
       if (s.speaking || s.pending) { unlocked = true; return; }
       var u = new SpeechSynthesisUtterance(' ');
@@ -41,6 +45,55 @@
       keep.push(u);
       s.speak(u);
     } catch (e) {}
+  }
+
+  // Recorded Dr. Sehat clips (Microsoft AI voices made at build time). One audio element is reused,
+  // because iPhone Safari only lets an element play sound after it was first played inside a tap.
+  var SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+  var audio = null, audioUnlocked = false, audioJob = null;
+  function el() {
+    if (!audio) { try { audio = new Audio(); audio.preload = 'auto'; } catch (e) { audio = null; } }
+    return audio;
+  }
+  function unlockAudio() {
+    if (audioUnlocked || audioJob) return;
+    var a = el();
+    if (!a) return;
+    audioUnlocked = true;
+    try { a.src = SILENT; var p = a.play(); if (p && p.catch) p.catch(function () { audioUnlocked = false; }); } catch (e) { audioUnlocked = false; }
+  }
+  function stopAudio() {
+    if (audioJob) { var j = audioJob; audioJob = null; j(false); }
+    try { if (audio) audio.pause(); } catch (e) {}
+  }
+  // plays a clip and resolves true when it ends, false if it is missing or blocked
+  function play(url) {
+    stop();
+    stopAudio();
+    return new Promise(function (resolve) {
+      var a = el();
+      if (!a) return resolve(false);
+      var started = false, done = false, t1 = null, t2 = null;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(t1); clearTimeout(t2);
+        a.onended = a.onerror = a.onplaying = null;
+        if (audioJob === finish) audioJob = null;
+        resolve(ok);
+      }
+      audioJob = finish;
+      a.onplaying = function () { started = true; };
+      a.onended = function () { finish(true); };
+      a.onerror = function () { finish(false); };
+      try {
+        a.src = url;
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { finish(false); });
+      } catch (e) { finish(false); }
+      t1 = setTimeout(function () { if (!started) { try { a.pause(); } catch (e) {} finish(false); } }, 6000);
+      t2 = setTimeout(function () { finish(started); }, 60000);
+    });
   }
   try {
     ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
@@ -60,6 +113,7 @@
       return new Promise(function (resolve) {
         if (!s || !text) return resolve(false);
         stop();
+        stopAudio();
         var job = { cancelled: false, started: false, done: false, tries: 0 };
         current = job;
         var timers = [];
@@ -120,5 +174,5 @@
       });
     });
   }
-  window.shTts = { ready: ready, speak: speak, stop: stop, unlock: unlock };
+  window.shTts = { ready: ready, speak: speak, stop: function () { stop(); stopAudio(); }, unlock: unlock, play: play };
 })();

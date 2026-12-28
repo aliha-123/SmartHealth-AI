@@ -8,9 +8,11 @@ import '../../widgets/ui.dart';
 import '../chat/chat_screen.dart';
 import '../food/food_screen.dart';
 import '../food/ramadan_screen.dart';
+import '../radio/sehat_radio_screen.dart';
 import 'checkin_screen.dart';
 import 'checkup_calendar_screen.dart';
 import 'medicine_screen.dart';
+import 'ok_check.dart';
 import 'reminders_screen.dart';
 import 'supplies_screen.dart';
 import 'voice_diary_screen.dart';
@@ -60,6 +62,11 @@ class CareScreen extends StatelessWidget {
               const Icon(Icons.chevron_right_rounded, color: Colors.white),
             ]),
           ),
+          SectionHeader(context.tr('dr_sehat_corner')),
+          OptionGrid(minTile: 300, children: [
+            tile(Icons.radio_rounded, 'radio_title', 'radio_sub', const Color(0xFF3B2F7A), () => const SehatRadioScreen()),
+            tile(Icons.verified_user_rounded, 'ok_title', 'ok_settings_sub', AppColors.green, () => const OkCheckSettingsScreen()),
+          ]),
           SectionHeader(context.tr('daily_habits')),
           OptionGrid(minTile: 300, children: [
             tile(Icons.mood_rounded, 'daily_checkin', 'daily_checkin_sub', AppColors.teal, () => const CheckinScreen()),

@@ -98,14 +98,22 @@ class ReportService {
   static pw.TextStyle _urduStyle({double size = 10, bool bold = false, PdfColor color = _ink}) =>
       pw.TextStyle(font: bold ? _urduBold : _urdu, fontFallback: [bold ? _latinBold! : _latin!], fontSize: size + 1, color: color, lineSpacing: 1);
 
+  /// English words in brackets and stray brackets come out reversed inside right-to-left text in
+  /// the PDF ("(BMI)" shows as ")IMB("), so they are taken out of the Urdu side.
+  static String _clean(String s) {
+    var t = s.replaceAll(RegExp(r'\s*[(（][^()（）]*[A-Za-z][^()（）]*[)）]'), '');
+    t = t.replaceAll(RegExp(r'\s*[(（]\s*'), ' - ').replaceAll(RegExp(r'\s*[)）]'), '');
+    return t.replaceAll(RegExp(r' {2,}'), ' ').trim();
+  }
+
   static bool _isUrduText(String s) => s.codeUnits.any((c) => c >= 0x600 && c <= 0x6FF);
 
   static pw.Widget _t(String s, {double size = 10, bool bold = false, PdfColor color = _ink, pw.TextAlign? align}) => _isUrduText(s)
-      ? pw.Text(s, textDirection: pw.TextDirection.rtl, textAlign: align ?? pw.TextAlign.right, style: _urduStyle(size: size, bold: bold, color: color))
+      ? pw.Text(_clean(s), textDirection: pw.TextDirection.rtl, textAlign: align ?? pw.TextAlign.right, style: _urduStyle(size: size, bold: bold, color: color))
       : pw.Text(s, textAlign: align, style: _latinStyle(size: size, bold: bold, color: color));
 
   static pw.Widget _u(String s, {double size = 10, bool bold = false, PdfColor color = _ink}) =>
-      pw.Text(s, textDirection: pw.TextDirection.rtl, textAlign: pw.TextAlign.right, style: _urduStyle(size: size, bold: bold, color: color));
+      pw.Text(_clean(s), textDirection: pw.TextDirection.rtl, textAlign: pw.TextAlign.right, style: _urduStyle(size: size, bold: bold, color: color));
 
   /// English on the left, Urdu/Hindko on the right, on one line.
   static pw.Widget _pair(String en, String ur, {double size = 10, bool bold = false, PdfColor color = _ink}) =>
@@ -135,9 +143,15 @@ class ReportService {
   /// Keeps the number inside the band the headline names (older saved results could disagree).
   static int _score(ScreeningResult r) {
     var s = r.score;
-    if (r.headline.endsWith('_low')) s = s > 39 ? 39 : s;
-    if (r.headline.endsWith('_moderate')) s = s.clamp(40, 69).toInt();
-    if (r.headline.endsWith('_high')) s = s < 70 ? 70 : s;
+    final h = r.headline;
+    bool ends(List<String> l) => l.any(h.endsWith);
+    if (ends(['_low', '_unlikely', '_ok', '_normal']) && h != 'bp_head_high_normal') {
+      s = s > 39 ? 39 : s;
+    } else if (ends(['_moderate', '_possible', '_some_signs', '_pre', '_high_normal', '_grade1', '_concern', '_need_photo'])) {
+      s = s.clamp(40, 69).toInt();
+    } else if (ends(['_high', '_high_risk', '_likely', '_grade2', '_tb']) || ['danger', 'crisis', 'emergency', 'severe', 'very_high'].any(h.contains)) {
+      s = s < 70 ? 70 : s;
+    }
     return s;
   }
 

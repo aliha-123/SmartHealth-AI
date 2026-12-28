@@ -18,6 +18,7 @@ import '../chat/chat_screen.dart';
 import '../emergency/sos_screen.dart';
 import '../family/family_screen.dart';
 import '../readings/add_reading_sheet.dart';
+import '../radio/sehat_radio_screen.dart';
 import '../result/result_screen.dart';
 import '../screening/screening_hub.dart';
 import '../shell/app_shell.dart';
@@ -101,6 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             gap12,
             const OkCheckCard(),
+            gap12,
+            const SehatRadioCard(),
+            gap12,
             if (s.lhwMode) ...[
               AppCard(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LhwScreen())),

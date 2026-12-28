@@ -15,7 +15,7 @@ import '../fun/monthly_story_screen.dart';
 import '../fun/myth_game_screen.dart';
 import '../screening/screening_hub.dart';
 import '../tests/camera_pulse_screen.dart';
-import '../voice/voice_checkup_screen.dart';
+import '../voice/talk_checkup_screen.dart';
 
 class TourStep {
   const TourStep(this.icon, this.color, this.key, [this.open]);
@@ -30,7 +30,7 @@ void _push(BuildContext c, Widget w) => Navigator.push(c, MaterialPageRoute(buil
 final tourSteps = <TourStep>[
   const TourStep(Icons.waving_hand_rounded, AppColors.teal, 'tour_welcome'),
   TourStep(Icons.water_drop_rounded, AppColors.module[Module.diabetes]!, 'tour_screen', (c) => openScreening(c, Module.diabetes)),
-  TourStep(Icons.mic_rounded, const Color(0xFF6C4CD8), 'tour_voice', (c) => _push(c, const VoiceCheckupScreen())),
+  TourStep(Icons.mic_rounded, const Color(0xFF6C4CD8), 'tour_voice', (c) => _push(c, const TalkCheckupScreen())),
   TourStep(Icons.favorite_rounded, const Color(0xFFE0565B), 'tour_pulse', (c) => _push(c, const CameraPulseScreen())),
   TourStep(Icons.elderly_rounded, const Color(0xFF2B7BB9), 'tour_future', (c) => _push(c, const FutureYouScreen())),
   TourStep(Icons.accessibility_new_rounded, const Color(0xFF00897B), 'tour_body', (c) => _push(c, const BodyExplainerScreen())),

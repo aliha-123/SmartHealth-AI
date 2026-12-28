@@ -18,7 +18,10 @@ import '../result/result_screen.dart';
 /// Breathing check (A5): tap-to-count breaths, optional pulse oximeter, cough + breathing recordings
 /// (on-device sound AI, quality gate), and symptoms including TB screening questions.
 class RespiratoryFlow extends StatefulWidget {
-  const RespiratoryFlow({super.key});
+  const RespiratoryFlow({super.key, this.initial = const {}});
+
+  /// Symptom keys already found by the Talk check-up; they start ticked.
+  final Set<String> initial;
   @override
   State<RespiratoryFlow> createState() => _RespiratoryFlowState();
 }
@@ -37,6 +40,12 @@ class _RespiratoryFlowState extends State<RespiratoryFlow> {
   double _level = 0;
   String? _audioIssue;
   final Set<String> _symptoms = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _symptoms.addAll(widget.initial);
+  }
 
   @override
   void dispose() {

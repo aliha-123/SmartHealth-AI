@@ -13,7 +13,7 @@ import '../chat/chat_screen.dart';
 import '../emergency/sos_screen.dart';
 import '../readings/add_reading_sheet.dart';
 import '../screening/screening_hub.dart';
-import '../voice/voice_checkup_screen.dart';
+import '../voice/talk_checkup_screen.dart';
 
 /// Simple mode: for elderly or first-time users. Six huge buttons that each speak their name when
 /// pressed, plus a big SOS. Everything else stays in the normal app (switch back in Settings).
@@ -32,7 +32,7 @@ class SimpleHome extends StatelessWidget {
     final buttons = <(IconData, String, Color, VoidCallback)>[
       (Icons.water_drop_rounded, 'simple_sugar', AppColors.module[Module.diabetes]!, () => openScreening(context, Module.diabetes)),
       (Icons.speed_rounded, 'simple_bp', AppColors.module[Module.bp]!, () => openScreening(context, Module.bp)),
-      (Icons.mic_rounded, 'simple_voice', const Color(0xFF6C4CD8), () => go('simple_voice', () => const VoiceCheckupScreen())),
+      (Icons.mic_rounded, 'simple_voice', const Color(0xFF6C4CD8), () => go('simple_voice', () => const TalkCheckupScreen())),
       (Icons.medication_rounded, 'simple_medicine', const Color(0xFF1F7A45), () => go('simple_medicine', () => const MedicineBoxScreen())),
       (Icons.add_chart_rounded, 'simple_add', const Color(0xFF2B7BB9), () => showAddReading(context)),
       (Icons.chat_rounded, 'simple_ask', AppColors.teal, () => go('simple_ask', () => const ChatScreen())),

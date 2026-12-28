@@ -66,6 +66,9 @@ flutter:
     - assets/images/
     - assets/data/
     - assets/pdf_fonts/
+    - assets/voice/
+    - assets/voice/en/
+    - assets/voice/ur/
   fonts:
     - family: Poppins
       fonts:

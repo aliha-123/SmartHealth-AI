@@ -17,7 +17,10 @@ import '../result/result_screen.dart';
 /// Anemia (A3): blood report (WHO rules + CBC model, lab report photo C10), eyelid photo (beta AI),
 /// and a symptom / risk-factor checklist.
 class AnemiaFlow extends StatefulWidget {
-  const AnemiaFlow({super.key});
+  const AnemiaFlow({super.key, this.initial = const {}});
+
+  /// Symptom keys already found by the Talk check-up; they start ticked.
+  final Set<String> initial;
   @override
   State<AnemiaFlow> createState() => _AnemiaFlowState();
 }
@@ -33,6 +36,14 @@ class _AnemiaFlowState extends State<AnemiaFlow> {
   String? _photoIssue;
   bool _busy = false;
   final Set<String> _symptoms = {}, _risk = {};
+
+  @override
+  void initState() {
+    super.initState();
+    const riskKeys = {'heavy_periods', 'pregnant', 'low_iron_diet', 'tea_with_meals', 'worms', 'recent_bleeding'};
+    _risk.addAll(widget.initial.where(riskKeys.contains));
+    _symptoms.addAll(widget.initial.where((k) => !riskKeys.contains(k)));
+  }
 
   List<String> get _order => ['method', if (_useReport) 'report', if (_usePhoto) 'photo', 'symptoms'];
 

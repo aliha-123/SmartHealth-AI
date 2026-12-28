@@ -70,7 +70,34 @@ class OkCheckCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final p = s.activeProfile;
-    if (!okCheckOn(s) || p == null) return const SizedBox.shrink();
+    if (p == null) return const SizedBox.shrink();
+    if (!okCheckOn(s)) {
+      // until it is switched on, a small card shows where to find it
+      if (s.flag('okPromptHidden')) return const SizedBox.shrink();
+      return AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const IconBubble(Icons.verified_user_rounded, color: AppColors.green),
+            gap12,
+            Expanded(child: Text(context.tr('ok_prompt_title'), style: context.tt.titleSmall)),
+          ]),
+          gap8,
+          Text(context.tr('ok_prompt_body'), style: context.tt.bodyMedium),
+          gap12,
+          Row(children: [
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.green, minimumSize: const Size.fromHeight(48)),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OkCheckSettingsScreen())),
+                child: Text(context.tr('ok_prompt_on')),
+              ),
+            ),
+            gap8,
+            TextButton(onPressed: () => s.setFlag('okPromptHidden', true), child: Text(context.tr('ok_prompt_later'))),
+          ]),
+        ]),
+      );
+    }
     final done = okToday(s, p.id);
     if (done != null) {
       return AppCard(

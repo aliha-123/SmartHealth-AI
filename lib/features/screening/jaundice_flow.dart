@@ -16,7 +16,10 @@ import '../result/result_screen.dart';
 /// Jaundice (A4). Newborn: skin photo on a white card with a square hole (colour calibration, B7) +
 /// age, gestation and birth weight -> AI estimate of bilirubin; danger signs override. Adult: liver signs.
 class JaundiceFlow extends StatefulWidget {
-  const JaundiceFlow({super.key});
+  const JaundiceFlow({super.key, this.initial = const {}});
+
+  /// Symptom keys already found by the Talk check-up; they start ticked.
+  final Set<String> initial;
   @override
   State<JaundiceFlow> createState() => _JaundiceFlowState();
 }
@@ -39,6 +42,7 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
   @override
   void initState() {
     super.initState();
+    _signs.addAll(widget.initial);
     final p = context.read<AppState>().activeProfile!;
     _newborn = p.isBaby;
     if (p.isBaby) {

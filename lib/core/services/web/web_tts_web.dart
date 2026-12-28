@@ -35,3 +35,15 @@ void webTtsStop() {
     _tts?.callMethod<JSAny?>('stop'.toJS);
   } catch (_) {}
 }
+
+/// Plays a bundled audio clip through the page's single reusable audio element.
+Future<bool> webPlayAudio(String url) async {
+  final t = _tts;
+  if (t == null || !t.has('play')) return false;
+  try {
+    final r = await t.callMethod<JSPromise<JSBoolean>>('play'.toJS, url.toJS).toDart;
+    return r.toDart;
+  } catch (_) {
+    return false;
+  }
+}

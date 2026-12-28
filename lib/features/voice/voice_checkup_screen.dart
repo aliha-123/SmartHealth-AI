@@ -7,6 +7,7 @@ import '../../core/ai/engines.dart';
 import '../../core/data/app_state.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/tts_service.dart';
+import '../../core/services/voice_clips.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/ui.dart';
 import '../result/result_screen.dart';
@@ -16,6 +17,7 @@ import '../result/result_screen.dart';
 /// Some phones need internet the first time for speech recognition; the buttons always work.
 class VoiceCheckupScreen extends StatefulWidget {
   const VoiceCheckupScreen({super.key});
+  static const questions = _questions;
   @override
   State<VoiceCheckupScreen> createState() => _VoiceCheckupScreenState();
 }
@@ -58,11 +60,17 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
   }
 
   /// Started by a tap: browsers only allow sound after the user touches the page.
+  bool _warming = false;
+
   Future<void> _start() async {
-    setState(() => _started = true);
+    setState(() {
+      _started = true;
+      _warming = true;
+    });
     // load and connect the browser's voice first, or the first questions are silent
     await TtsService.instance.warmUp(context.lang);
     if (!mounted) return;
+    setState(() => _warming = false);
     if (!kIsWeb && !_sttReady) {
       try {
         _sttReady = await _stt.initialize();
@@ -71,7 +79,7 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
       }
     }
     if (!mounted) return;
-    await TtsService.instance.speakAndWait(context.tr('vc_intro'), context.lang);
+    await VoiceClips.instance.say('vc_intro', context.tr('vc_intro'), context.lang);
     if (!mounted || _closed) return;
     setState(() => _i = 0);
     _ask();
@@ -80,7 +88,8 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
   Future<void> _ask() async {
     if (_i >= _questions.length) return _finish();
     setState(() => _heard = '');
-    await TtsService.instance.speakAndWait(context.tr('vc_q_${_questions[_i]}'), context.lang);
+    final k = 'vc_q_${_questions[_i]}';
+    await VoiceClips.instance.say(k, context.tr(k), context.lang);
     if (!mounted || _closed) return;
     _listen();
   }
@@ -100,7 +109,7 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
             setState(() => _listening = false);
             final v = parseYesNo(r.recognizedWords);
             if (v == null) {
-              TtsService.instance.speak(context.tr('vc_say_again'), context.lang);
+              VoiceClips.instance.say('vc_say_again', context.tr('vc_say_again'), context.lang);
             } else {
               _answer(v);
             }
@@ -137,7 +146,7 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
   void dispose() {
     _closed = true;
     _stt.stop();
-    TtsService.instance.stop();
+    VoiceClips.instance.stop();
     super.dispose();
   }
 
@@ -160,6 +169,12 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
           Center(child: AnimatedDrSehat(size: 150, aiEffects: _listening)),
           gap16,
           Text(q == null ? context.tr('vc_intro') : context.tr('vc_q_$q'), style: context.tt.headlineSmall, textAlign: TextAlign.center),
+          if (_warming) ...[
+            gap12,
+            const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3))),
+            gap8,
+            Text(context.lang == 'en' ? "Getting Dr. Sehat's voice ready..." : 'ڈاکٹر صحت کی آواز تیار ہو رہی ہے...', textAlign: TextAlign.center, style: context.tt.bodyMedium),
+          ],
           gap12,
           if (q != null)
             Center(

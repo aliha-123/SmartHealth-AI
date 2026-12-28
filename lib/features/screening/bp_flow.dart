@@ -18,7 +18,10 @@ import '../result/result_screen.dart';
 /// Blood pressure screening (A2): guided rest, 2 readings one minute apart (Bluetooth cuff, typed, or photo),
 /// danger symptoms, and the 7-day home protocol. Without a machine the AI estimates the risk.
 class BpFlow extends StatefulWidget {
-  const BpFlow({super.key});
+  const BpFlow({super.key, this.initial = const {}});
+
+  /// Symptom keys already found by the Talk check-up; they start ticked.
+  final Set<String> initial;
   @override
   State<BpFlow> createState() => _BpFlowState();
 }
@@ -31,6 +34,12 @@ class _BpFlowState extends State<BpFlow> {
   final _s1 = TextEditingController(), _d1 = TextEditingController(), _p1 = TextEditingController();
   final _s2 = TextEditingController(), _d2 = TextEditingController();
   final Set<String> _symptoms = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _symptoms.addAll(widget.initial);
+  }
   bool _drinker = false;
   int _restLeft = 300;
   Timer? _timer;

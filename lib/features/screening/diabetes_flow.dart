@@ -13,7 +13,10 @@ import '../result/result_screen.dart';
 
 /// Diabetes screening (A1): Bluetooth glucometer, typed reading, meter photo (OCR), or questions only.
 class DiabetesFlow extends StatefulWidget {
-  const DiabetesFlow({super.key});
+  const DiabetesFlow({super.key, this.initial = const {}});
+
+  /// Symptom keys already found by the Talk check-up; they start ticked.
+  final Set<String> initial;
   @override
   State<DiabetesFlow> createState() => _DiabetesFlowState();
 }
@@ -36,6 +39,7 @@ class _DiabetesFlowState extends State<DiabetesFlow> {
   @override
   void initState() {
     super.initState();
+    _symptoms.addAll(widget.initial);
     final s = context.read<AppState>();
     final p = s.activeProfile!;
     _weight.text = p.weightKg?.toStringAsFixed(0) ?? '';

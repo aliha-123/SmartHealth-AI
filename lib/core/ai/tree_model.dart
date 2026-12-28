@@ -157,10 +157,12 @@ class ModelRegistry {
   final Map<String, TreeModel> _models = {};
   bool get loaded => _models.length == names.length;
 
+  /// Loads all models at the same time (much faster on the web, where each is a separate download).
   Future<void> loadAll() async {
-    for (final n in names) {
-      _models[n] ??= await TreeModel.load(n);
-    }
+    await Future.wait([
+      for (final n in names)
+        if (_models[n] == null) TreeModel.load(n).then((m) => _models[n] = m),
+    ]);
   }
 
   TreeModel operator [](String name) {

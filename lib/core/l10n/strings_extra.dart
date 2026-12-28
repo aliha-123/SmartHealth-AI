@@ -395,6 +395,8 @@ const Map<String, String> stringsEnExtra = {
   "tour_story_b": "Every month a short story shows your progress and gives you a badge.",
   "tour_offline_t": "Private and offline",
   "tour_offline_b": "All AI runs on the phone. Your health data never leaves your phone unless you share it.",
+  "vc_start": "Start",
+  "vc_start_hint": "Turn up the volume. Dr. Sehat will ask each question aloud.",
 };
 
 const Map<String, String> stringsUrExtra = {
@@ -791,4 +793,6 @@ const Map<String, String> stringsUrExtra = {
   "tour_story_b": "ہر مہینے ایک مختصر کہانی آپ کی ترقی دکھاتی ہے اور بیج دیتی ہے۔",
   "tour_offline_t": "محفوظ اور آف لائن",
   "tour_offline_b": "ساری اے آئی فون پر چلتی ہے۔ آپ کا صحت کا ڈیٹا آپ کی مرضی کے بغیر فون سے باہر نہیں جاتا۔",
+  "vc_start": "شروع کریں",
+  "vc_start_hint": "آواز اونچی کریں۔ ڈاکٹر صحت ہر سوال بول کر پوچھیں گے۔",
 };

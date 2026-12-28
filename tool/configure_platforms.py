@@ -283,7 +283,71 @@ def index(s):
     # teal page while the web app loads (no white flash)
     if 'background:#0E7C86' not in s:
         s = s.replace('</head>', '  <style>html,body{background:#0E7C86;margin:0}</style>\n</head>')
+    # instant animated splash: plain HTML + CSS shows Dr. Sehat at once, before the ~10 MB app has
+    # downloaded; it fades out when Flutter draws its first frame
+    if 'id="sh-splash"' not in s:
+        s = s.replace('</head>', SPLASH_CSS + '\n</head>')
+        s = re.sub(r'<body([^>]*)>', lambda m: '<body' + m.group(1) + '>\n' + SPLASH_HTML, s, count=1)
     return s
+
+
+SPLASH_CSS = '''  <style>
+  #sh-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#0E7C86,#125E8A);font-family:Poppins,Segoe UI,Roboto,Arial,sans-serif;color:#fff;transition:opacity .45s}
+  #sh-splash.gone{opacity:0;pointer-events:none}
+  #sh-splash .stage{position:relative;width:230px;height:230px}
+  #sh-splash .ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:shp 2s ease-out infinite}
+  #sh-splash .ring.r2{animation-delay:1s}
+  #sh-splash .arc{position:absolute;inset:14px;border-radius:50%;border:3px solid transparent;border-top-color:#7FFFD4;border-right-color:rgba(127,255,212,.4);animation:shr 1.6s linear infinite}
+  #sh-splash .orb{position:absolute;inset:0;animation:shr 9s linear infinite}
+  #sh-splash .orb i{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:#fff;color:#0E7C86;font:700 15px/30px Arial;text-align:center;font-style:normal;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #sh-splash svg.doc{position:absolute;left:40px;top:40px;width:150px;height:150px;animation:shb 2.4s ease-in-out infinite}
+  #sh-splash .hand{transform-origin:118px 112px;animation:shw 1.2s ease-in-out 3}
+  #sh-splash .eye{animation:shk 4s infinite}
+  #sh-splash svg.ecg{width:260px;height:44px;margin-top:6px}
+  #sh-splash svg.ecg path{stroke-dasharray:420;stroke-dashoffset:420;animation:she 1.8s ease-in-out infinite}
+  #sh-splash h1{margin:6px 0 2px;font-size:28px;letter-spacing:.5px}
+  #sh-splash p{margin:0;opacity:.85;font-size:14px}
+  #sh-splash .bar{margin-top:22px;width:160px;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
+  #sh-splash .bar b{display:block;width:40%;height:100%;background:#fff;border-radius:4px;animation:shl 1.1s ease-in-out infinite}
+  @keyframes shp{from{transform:scale(.7);opacity:.9}to{transform:scale(1.15);opacity:0}}
+  @keyframes shr{to{transform:rotate(360deg)}}
+  @keyframes shb{50%{transform:translateY(-6px)}}
+  @keyframes shw{50%{transform:rotate(-28deg)}}
+  @keyframes shk{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+  @keyframes she{to{stroke-dashoffset:0}}
+  @keyframes shl{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  </style>'''
+
+SPLASH_HTML = '''<div id="sh-splash">
+  <div class="stage">
+    <div class="ring"></div><div class="ring r2"></div><div class="arc"></div>
+    <div class="orb"><i style="left:50%;top:0">+</i><i style="left:100%;top:50%">&#9829;</i><i style="left:50%;top:100%">&#9679;</i><i style="left:0;top:50%">~</i></div>
+    <svg class="doc" viewBox="0 0 150 150">
+      <circle cx="75" cy="75" r="72" fill="#E3F4F5"/>
+      <path d="M30 150c0-30 20-48 45-48s45 18 45 48z" fill="#fff"/>
+      <path d="M62 104l13 18 13-18" fill="#0E7C86"/>
+      <path d="M52 108c0 22 46 22 46 0" fill="none" stroke="#0E7C86" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="98" cy="120" r="6" fill="#0E7C86"/>
+      <rect x="40" y="114" width="14" height="14" rx="3" fill="#E0565B"/><path d="M47 117v8M43 121h8" stroke="#fff" stroke-width="2.4"/>
+      <circle cx="75" cy="62" r="30" fill="#F1C7A5"/>
+      <path d="M45 60c0-22 14-32 30-32s30 10 30 32c-8-10-18-14-30-14s-22 4-30 14z" fill="#2F2A2A"/>
+      <g class="eye" style="transform-origin:75px 64px"><circle cx="64" cy="64" r="3.4" fill="#2F2A2A"/><circle cx="86" cy="64" r="3.4" fill="#2F2A2A"/></g>
+      <path d="M65 77q10 8 20 0" fill="none" stroke="#9C4A3A" stroke-width="3" stroke-linecap="round"/>
+      <g class="hand"><path d="M112 112l14-30" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="127" cy="78" r="8" fill="#F1C7A5"/></g>
+    </svg>
+  </div>
+  <svg class="ecg" viewBox="0 0 260 44"><path d="M0 22h80l10-16 12 34 12-28 8 10h138" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <h1>SmartHealth AI</h1>
+  <p>Dr. Sehat is getting ready...</p>
+  <div class="bar"><b></b></div>
+</div>
+<script>
+  window.addEventListener('flutter-first-frame', function () {
+    var s = document.getElementById('sh-splash');
+    if (s) { s.classList.add('gone'); setTimeout(function () { s.remove(); }, 600); }
+  });
+</script>'''
 
 
 edit(f'{ROOT}/web/index.html', index)

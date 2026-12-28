@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../widgets/dr_sehat.dart';
 
 /// Hospital-style opening: an ECG heartbeat line draws across the screen and turns into the
 /// SmartHealth AI logo, a medical cross pulses behind it, faint medical icons float in the
@@ -24,7 +24,7 @@ class IntroScreen extends StatefulWidget {
 
 class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin {
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: Duration(milliseconds: widget.full ? 3000 : 900))..forward();
+      AnimationController(vsync: this, duration: Duration(milliseconds: widget.full ? 2200 : 700))..forward();
   late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
   bool _finished = false;
 
@@ -85,31 +85,23 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                 Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     SizedBox(
-                      width: 260,
-                      height: 150,
+                      width: 280,
+                      height: 210,
                       child: Stack(alignment: Alignment.center, children: [
                         // ECG line that fades as the logo takes over
                         Opacity(
                           opacity: (1 - logo * 0.85).clamp(0.0, 1.0),
-                          child: CustomPaint(size: const Size(260, 150), painter: _EcgPainter(ecg)),
+                          child: CustomPaint(size: const Size(280, 210), painter: _EcgPainter(ecg)),
                         ),
                         // pulsing medical cross behind the logo
                         Opacity(
                           opacity: logo * 0.25,
                           child: Transform.scale(scale: 1.6 * pulse, child: const Icon(Icons.add_rounded, size: 120, color: Colors.white)),
                         ),
+                        // Dr. Sehat pops in with the AI ring and waves
                         Transform.scale(
-                          scale: Curves.elasticOut.transform(logo) * (logo == 1 ? pulse : 1),
-                          child: Container(
-                            width: 92,
-                            height: 92,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(26),
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 8))],
-                            ),
-                            child: const Icon(Icons.monitor_heart_rounded, size: 56, color: AppColors.teal),
-                          ),
+                          scale: Curves.elasticOut.transform(logo),
+                          child: const AnimatedDrSehat(size: 120, wave: true, aiEffects: true),
                         ),
                       ]),
                     ),

@@ -55,17 +55,25 @@ class TtsService {
     } catch (_) {}
   }
 
-  /// Speaks and waits until the sentence is finished (voice-only check-up).
+  /// Speaks and waits until the sentence is finished (voice-only check-up). Works the same on phones
+  /// and in browsers: waits for the voice to start, then to stop, with a time limit from the text length
+  /// (some browsers never report the end).
   Future<void> speakAndWait(String text, String lang) async {
-    await _init(lang);
-    try {
-      await _tts.awaitSpeakCompletion(true);
-      await _tts.stop();
-      await _tts.speak(text);
-    } catch (_) {}
-    try {
-      await _tts.awaitSpeakCompletion(false);
-    } catch (_) {}
+    await speak(text, lang);
+    final limit = Duration(milliseconds: 2500 + text.length * 95);
+    final sw = Stopwatch()..start();
+    // wait up to 1.5 s for speech to start
+    while (!speaking.value && sw.elapsedMilliseconds < 1500) {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+    }
+    if (!speaking.value) {
+      // no start event (blocked or unsupported): give the reader a short pause instead
+      await Future<void>.delayed(Duration(milliseconds: 600 + text.length * 20));
+      return;
+    }
+    while (speaking.value && sw.elapsed < limit) {
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    }
     speaking.value = false;
   }
 

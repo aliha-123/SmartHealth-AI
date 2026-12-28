@@ -42,14 +42,25 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
   String _heard = '';
   bool _closed = false;
 
+  bool _started = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    if (!kIsWeb) _initStt();
   }
 
+  Future<void> _initStt() async {
+    try {
+      final ok = await _stt.initialize();
+      if (mounted) setState(() => _sttReady = ok);
+    } catch (_) {}
+  }
+
+  /// Started by a tap: browsers only allow sound after the user touches the page.
   Future<void> _start() async {
-    if (!kIsWeb) {
+    setState(() => _started = true);
+    if (!kIsWeb && !_sttReady) {
       try {
         _sttReady = await _stt.initialize();
       } catch (_) {
@@ -161,6 +172,16 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
               ]),
             ),
           gap24,
+          if (!_started) ...[
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(80), textStyle: context.tt.headlineSmall),
+              onPressed: _start,
+              icon: const Icon(Icons.play_arrow_rounded, size: 36),
+              label: Text(context.tr('vc_start')),
+            ),
+            gap8,
+            Text(context.tr('vc_start_hint'), textAlign: TextAlign.center, style: context.tt.bodyMedium),
+          ],
           if (q != null) ...[
             Row(children: [
               Expanded(

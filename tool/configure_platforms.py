@@ -288,6 +288,10 @@ def index(s):
     if 'id="sh-splash"' not in s:
         s = s.replace('</head>', SPLASH_CSS + '\n</head>')
         s = re.sub(r'<body([^>]*)>', lambda m: '<body' + m.group(1) + '>\n' + SPLASH_HTML, s, count=1)
+    # reliable browser speech for Dr. Sehat (see tool/shtts.js and lib/core/services/web/)
+    if 'window.shTts' not in s:
+        js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shtts.js'), encoding='utf-8').read()
+        s = s.replace('</head>', '  <script>\n' + js + '\n  </script>\n</head>', 1)
     return s
 
 

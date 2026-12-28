@@ -1,7 +1,9 @@
 (function () {
   var s = window.speechSynthesis;
-  var keep = [];        // holding each sentence stops the browser dropping it halfway
-  var current = null;   // the sentence being read now
+  var keep = [];          // holding each sentence stops the browser dropping it halfway
+  var current = null;     // the sentence being read now
+  var voicesWaited = false;
+  var unlocked = false;   // phone browsers only allow speech after it has started once inside a tap
   function list() { try { return s ? s.getVoices() : []; } catch (e) { return []; } }
   function norm(l) { return (l || '').replace('_', '-').toLowerCase(); }
   function pick(lang) {
@@ -16,26 +18,49 @@
     var local = all.filter(function (v) { return v.localService; });
     return best(local) || best(all);
   }
+  // waits for the voice list once (at most 1.5 s); after that it never waits again
   function ready() {
     return new Promise(function (res) {
       if (!s) return res(false);
-      if (list().length) return res(true);
+      if (list().length || voicesWaited) { voicesWaited = true; return res(list().length > 0); }
       var done = false;
-      var finish = function () { if (!done) { done = true; res(list().length > 0); } };
+      var finish = function () { if (!done) { done = true; voicesWaited = true; res(list().length > 0); } };
       try { s.addEventListener('voiceschanged', finish); } catch (e) { s.onvoiceschanged = finish; }
-      setTimeout(finish, 3000);
+      setTimeout(finish, 1500);
     });
+  }
+  // On phones the first sentence must start inside a tap. Every tap until then plays a silent,
+  // empty sentence, which unlocks speech for the rest of the visit.
+  function unlock() {
+    if (unlocked || !s) return;
+    try {
+      if (s.speaking || s.pending) { unlocked = true; return; }
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.onstart = u.onend = function () { unlocked = true; };
+      keep.push(u);
+      s.speak(u);
+    } catch (e) {}
+  }
+  try {
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
+      window.addEventListener(ev, unlock, true);
+    });
+  } catch (e) {}
+  // only cancel when something is playing: on Android, cancel() on an idle engine can jam it
+  function quiet() {
+    try { if (s && (s.speaking || s.pending)) s.cancel(); } catch (e) {}
   }
   function stop() {
     if (current) { current.cancelled = true; current.finish(false); current = null; }
-    try { s && s.cancel(); } catch (e) {}
+    quiet();
   }
   function speak(text, lang, rate) {
     return ready().then(function () {
       return new Promise(function (resolve) {
         if (!s || !text) return resolve(false);
         stop();
-        var job = { cancelled: false, started: false, done: false };
+        var job = { cancelled: false, started: false, done: false, tries: 0 };
         current = job;
         var timers = [];
         function make() {
@@ -44,12 +69,22 @@
           var v = pick(lang);
           if (v) u.voice = v;
           u.rate = rate || 0.95;
-          u.onstart = function () { job.started = true; };
+          u.onstart = function () { job.started = true; unlocked = true; };
           u.onend = function () { if (job.u === u) job.finish(true); };
-          u.onerror = function () { if (job.u === u && !job.retrying) job.finish(job.started); };
+          u.onerror = function () {
+            if (job.u !== u || job.retrying) return;
+            // blocked (no tap yet) or cut off: give up on this sentence quickly so the app moves on
+            job.finish(job.started);
+          };
           keep.push(u);
           job.u = u;
           return u;
+        }
+        function say() {
+          if (job.done) return;
+          job.tries++;
+          try { if (s.paused) s.resume(); } catch (e) {}
+          s.speak(make());
         }
         job.finish = function (ok) {
           if (job.done) return;
@@ -62,27 +97,28 @@
         };
         // a short gap after cancel(); Chrome and Edge drop a sentence started straight after one
         timers.push(setTimeout(function () {
-          if (job.done) return;
-          s.speak(make());
+          say();
           // some browsers never send "end": finish once the voice has been quiet for half a second
-          var quiet = 0;
+          var q = 0;
           job.poll = setInterval(function () {
             if (!job.started) return;
-            quiet = (!s.speaking && !s.pending) ? quiet + 1 : 0;
-            if (quiet >= 2) job.finish(true);
+            q = (!s.speaking && !s.pending) ? q + 1 : 0;
+            if (q >= 2) job.finish(true);
           }, 250);
         }, 120));
         // never started (voice still connecting, or dropped): try once more
         timers.push(setTimeout(function () {
           if (job.done || job.started) return;
           job.retrying = true;
-          try { s.cancel(); } catch (e) {}
-          setTimeout(function () { if (!job.done) { job.retrying = false; s.speak(make()); } }, 200);
-        }, 5000));
+          quiet();
+          setTimeout(function () { job.retrying = false; say(); }, 200);
+        }, 4000));
+        // still silent after the retry: move on instead of keeping the screen waiting
+        timers.push(setTimeout(function () { if (!job.started) job.finish(false); }, 8500));
         // hard limit so the app can never get stuck
         timers.push(setTimeout(function () { job.finish(job.started); }, 15000 + text.length * 110));
       });
     });
   }
-  window.shTts = { ready: ready, speak: speak, stop: stop };
+  window.shTts = { ready: ready, speak: speak, stop: stop, unlock: unlock };
 })();

@@ -73,11 +73,11 @@ class TtsService {
       await _tts.setVolume(0.0);
       await _tts.speak('.');
       final w = Stopwatch()..start();
-      while (!speaking.value && w.elapsedMilliseconds < 4000) {
+      while (!speaking.value && w.elapsedMilliseconds < 8000) {
         await Future<void>.delayed(const Duration(milliseconds: 80));
       }
       final started = speaking.value;
-      while (speaking.value && w.elapsedMilliseconds < 6000) {
+      while (speaking.value && w.elapsedMilliseconds < 12000) {
         await Future<void>.delayed(const Duration(milliseconds: 80));
       }
       _warm = started; // the voice answered, so later sentences will be heard
@@ -110,11 +110,11 @@ class TtsService {
     }
 
     // try twice: if the browser dropped the sentence, say it again
-    for (var attempt = 0; attempt < 2; attempt++) {
+    for (var attempt = 0; attempt < 1; attempt++) {
       final said = speak(text, lang); // speak() bumps _gen before its first await
       final mine = _gen;
       await said;
-      if (await waitFor(() => speaking.value || _gen != mine, 1800)) {
+      if (await waitFor(() => speaking.value || _gen != mine, 8000)) {
         if (_gen != mine) return; // something newer is being said
         await waitFor(() => !speaking.value || _gen != mine, 2500 + text.length * 95);
         if (_gen == mine) speaking.value = false;

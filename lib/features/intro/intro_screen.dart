@@ -14,7 +14,7 @@ import '../../widgets/dr_sehat.dart';
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key, required this.full, required this.loaded, required this.onDone, this.tagline, this.loadingText});
   final bool full;
-  final bool loaded;
+  final ValueListenable<bool> loaded;
   final VoidCallback onDone;
   final String? tagline;
   final String? loadingText;
@@ -31,31 +31,38 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    widget.loaded.addListener(_onLoaded);
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed) _maybeDone();
     });
   }
 
-  @override
-  void didUpdateWidget(covariant IntroScreen old) {
-    super.didUpdateWidget(old);
-    if (widget.loaded && !old.loaded) _maybeDone();
+  bool get _isLoaded => widget.loaded.value;
+
+  void _onLoaded() {
+    if (mounted) setState(() {});
+    _maybeDone();
   }
 
-  void _maybeDone() {
-    if (_finished || !widget.loaded || _c.status != AnimationStatus.completed) return;
+  void _maybeDone({bool force = false}) {
+    if (_finished || _c.status != AnimationStatus.completed) return;
+    if (!_isLoaded && !force) {
+      // never keep people waiting: open the app at most 3 s after the animation even if loading is slow
+      Future<void>.delayed(const Duration(seconds: 3), () => _maybeDone(force: true));
+      return;
+    }
     _finished = true;
     widget.onDone();
   }
 
   void _skip() {
-    if (!widget.loaded) return;
     _c.value = 1;
-    _maybeDone();
+    _maybeDone(force: _isLoaded);
   }
 
   @override
   void dispose() {
+    widget.loaded.removeListener(_onLoaded);
     _c.dispose();
     _float.dispose();
     super.dispose();
@@ -129,7 +136,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                   right: 0,
                   bottom: 48,
                   child: Opacity(
-                    opacity: widget.loaded ? 0.0 : 0.9,
+                    opacity: _isLoaded ? 0.0 : 0.9,
                     child: Column(children: [
                       SizedBox(
                         width: 160,

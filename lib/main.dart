@@ -29,7 +29,7 @@ class BootApp extends StatefulWidget {
 
 class _BootAppState extends State<BootApp> {
   AppState? _state;
-  bool _loaded = false;
+  final _loaded = ValueNotifier<bool>(false);
   bool _done = false;
 
   @override
@@ -41,9 +41,12 @@ class _BootAppState extends State<BootApp> {
   Future<void> _load() async {
     final state = await AppState.create();
     if (mounted) setState(() => _state = state);
-    await ModelRegistry.instance.loadAll();
-    await NotificationService.instance.init();
-    if (mounted) setState(() => _loaded = true);
+    try {
+      await ModelRegistry.instance.loadAll();
+    } catch (_) {}
+    _loaded.value = true;
+    // reminders are set up in the background; the app never waits for them
+    NotificationService.instance.init();
   }
 
   @override

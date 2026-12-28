@@ -27,7 +27,10 @@ class TreeModel {
   bool get isClassifier => objective.startsWith('binary');
 
   static Future<TreeModel> load(String name) async {
-    final raw = await rootBundle.loadString('assets/models/$name.json');
+    // bytes + utf8 instead of loadString: loadString moves big files to a background isolate,
+    // which is slow (and can stall) in browsers
+    final data = await rootBundle.load('assets/models/$name.json');
+    final raw = utf8.decode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
     return TreeModel.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
@@ -161,7 +164,8 @@ class ModelRegistry {
   Future<void> loadAll() async {
     await Future.wait([
       for (final n in names)
-        if (_models[n] == null) TreeModel.load(n).then((m) => _models[n] = m),
+        if (_models[n] == null)
+          TreeModel.load(n).then((m) => _models[n] = m),
     ]);
   }
 

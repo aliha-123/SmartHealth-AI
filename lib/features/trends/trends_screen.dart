@@ -10,6 +10,7 @@ import '../../core/data/models.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/insights.dart';
+import '../../core/utils/sugar_forecast.dart';
 import '../../widgets/ui.dart';
 import '../readings/add_reading_sheet.dart';
 import '../reports/reports_screen.dart';
@@ -103,6 +104,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
                 SpeakButton(_sentence(context, m, data), small: true),
               ]),
             ),
+            if (m.type == 'glucose') ...[gap12, _ForecastCard(profileId: s.activeProfileId!)],
             gap12,
             AppCard(
               padding: const EdgeInsets.fromLTRB(8, 18, 16, 8),
@@ -318,6 +320,49 @@ class _TrendsScreenState extends State<TrendsScreen> {
         ]),
         if (lines.isEmpty) Text(context.tr('nothing_that_day'), style: context.tt.bodySmall),
         for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(l, style: context.tt.bodyMedium)),
+      ]),
+    );
+  }
+}
+
+
+/// Tomorrow's fasting sugar, learned from this person's own days.
+class _ForecastCard extends StatelessWidget {
+  const _ForecastCard({required this.profileId});
+  final String profileId;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final f = forecastTomorrow(s, profileId);
+    if (f == null) {
+      final have = s.readingsOf('glucose', profileId: profileId, days: 120).where((r) => r.tag == 'fasting').length;
+      return AppCard(
+        child: Row(children: [
+          const IconBubble(Icons.wb_twilight_rounded, color: Color(0xFF7C5CD6)),
+          gap12,
+          Expanded(child: Text(context.tr('fc_need', {'n': (minDays - have).clamp(1, minDays)}), style: context.tt.bodyMedium)),
+        ]),
+      );
+    }
+    final col = f.value >= 126 ? AppColors.red : (f.value >= 100 ? AppColors.amber : AppColors.green);
+    final tip = f.topFactor == null ? null : 'fc_tip_${f.topFactor}_${f.topEffect > 0 ? 'up' : 'down'}';
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const IconBubble(Icons.wb_twilight_rounded, color: Color(0xFF7C5CD6)),
+          gap12,
+          Expanded(child: Text(context.tr('fc_title'), style: context.tt.titleSmall)),
+          SpeakButton(context.tr('fc_say', {'v': f.value.round()}), small: true),
+        ]),
+        gap8,
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text('${f.value.round()}', style: TextStyle(fontFamily: 'Poppins', fontSize: 34, fontWeight: FontWeight.w700, color: col)),
+          const SizedBox(width: 6),
+          Text('mg/dL  (${f.low.round()}-${f.high.round()})', style: context.tt.labelMedium),
+        ]),
+        if (tip != null) ...[gap4, Text(context.tr(tip, {'n': f.topEffect.abs().round()}), style: context.tt.bodyMedium)],
+        gap4,
+        Text(context.tr('fc_note', {'d': f.days}), style: context.tt.bodySmall),
       ]),
     );
   }

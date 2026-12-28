@@ -266,12 +266,23 @@ if os.path.isdir(f'{ROOT}/ios'):
     edit(f'{ROOT}/ios/Runner.xcodeproj/project.pbxproj',
          lambda s: re.sub(r'IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;', 'IPHONEOS_DEPLOYMENT_TARGET = %s;' % IOS_MIN, s))
 
+# ---------------- Splash (teal, no white flash) ----------------
+SPLASH = '<item><color android:color="#0E7C86"/></item>'
+for lb in [f'{ROOT}/android/app/src/main/res/drawable/launch_background.xml', f'{ROOT}/android/app/src/main/res/drawable-v21/launch_background.xml']:
+    edit(lb, lambda s: s if '#0E7C86' in s else re.sub(r'<item android:drawable="[^"]*"\s*/>', SPLASH, s, count=1))
+edit(f'{ROOT}/ios/Runner/Base.lproj/LaunchScreen.storyboard',
+     lambda s: re.sub(r'<color key="backgroundColor"[^/]*/>',
+                      '<color key="backgroundColor" red="0.0549" green="0.4863" blue="0.5255" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>', s))
+
 # ---------------- Web ----------------
 def index(s):
     s = re.sub(r'<title>.*?</title>', '<title>SmartHealth AI</title>', s)
     s = s.replace('content="A new Flutter project."', 'content="SmartHealth AI - offline health screening for rural Pakistan"')
     if 'theme-color' not in s:
         s = s.replace('</head>', '  <meta name="theme-color" content="#0E7C86">\n</head>')
+    # teal page while the web app loads (no white flash)
+    if 'background:#0E7C86' not in s:
+        s = s.replace('</head>', '  <style>html,body{background:#0E7C86;margin:0}</style>\n</head>')
     return s
 
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'strings_en.dart';
+import 'strings_extra.dart';
 import 'strings_hnd.dart';
 import 'strings_ur.dart';
 
@@ -24,11 +25,12 @@ class L10n {
 
   static String tr(String lang, String key, [Map<String, Object?>? args]) {
     var s = switch (lang) {
-          'ur' => stringsUr[key],
-          'hnd' => stringsHnd[key] ?? stringsUr[key],
-          _ => stringsEn[key],
+          'ur' => stringsUr[key] ?? stringsUrExtra[key],
+          'hnd' => stringsHnd[key] ?? stringsUr[key] ?? stringsUrExtra[key],
+          _ => stringsEn[key] ?? stringsEnExtra[key],
         } ??
         stringsEn[key] ??
+        stringsEnExtra[key] ??
         key;
     if (args != null) {
       args.forEach((k, v) => s = s.replaceAll('{$k}', '${v ?? ''}'));

@@ -11,6 +11,8 @@ import '../../core/services/widget_service.dart';
 import '../../core/utils/insights.dart';
 import '../../widgets/ui.dart';
 import '../care/checkin_screen.dart';
+import '../care/ok_check.dart';
+import '../community/lhw_screen.dart';
 import '../care/medicine_screen.dart';
 import '../chat/chat_screen.dart';
 import '../emergency/sos_screen.dart';
@@ -91,6 +93,26 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
             gap16,
             for (final r in lastRed) ...[_RedAlert(result: r), gap12],
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(68), textStyle: context.tt.titleLarge, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+              onPressed: () => AppShell.go(context, 1),
+              icon: const Icon(Icons.health_and_safety_rounded, size: 30),
+              label: Text(context.tr('check_my_health')),
+            ),
+            gap12,
+            const OkCheckCard(),
+            if (s.lhwMode) ...[
+              AppCard(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LhwScreen())),
+                child: Row(children: [
+                  const IconBubble(Icons.volunteer_activism_rounded, color: Color(0xFF6C4CD8)),
+                  gap12,
+                  Expanded(child: Text(context.tr('lhw_home_card'), style: context.tt.titleSmall)),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+              gap12,
+            ],
             if (heart != null && heart.warn) ...[
               InfoBanner(text: context.tr('heart_risk_warning', {'score': heart.score}), icon: Icons.monitor_heart_rounded, color: AppColors.red),
               gap12,
@@ -102,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (season != null) ...[gap12, InfoBanner(text: context.tr(season), icon: Icons.thermostat_rounded, color: AppColors.amber)],
             SectionHeader(context.tr('my_health'), action: context.tr('check_now'), onAction: () => AppShell.go(context, 1)),
             _ModuleGrid(),
-            SectionHeader(context.tr('today')),
+            SectionHeader(context.tr('latest_readings')),
             _TodayMetrics(profileId: p.id),
             gap12,
             _StreakCard(profileId: p.id),
@@ -400,7 +422,7 @@ class _ModuleGrid extends StatelessWidget {
                 ? openScreening(context, m)
                 : Navigator.push(context, MaterialPageRoute(builder: (_) => ResultScreen(result: r, fresh: false))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [IconBubble(moduleIcon(m), color: color, size: 38), const Spacer(), if (r != null) TriagePill(r.triage)]),
+              Row(children: [IconBubble(moduleIcon(m), color: color, size: 38), const Spacer(), if (r != null) TriagePill(r.triage, score: r.score)]),
               gap12,
               Text(context.tr(moduleIconLabel(m)), style: context.tt.titleSmall),
               Text(r == null ? context.tr('not_checked_yet') : timeAgo(context, r.time), style: context.tt.bodySmall),
@@ -409,7 +431,7 @@ class _ModuleGrid extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                      value: r.score / 100, minHeight: 6, color: AppColors.triage(r.triage), backgroundColor: context.cs.surfaceContainerHigh),
+                      value: r.score / 100, minHeight: 6, color: AppColors.risk(r.triage, r.score), backgroundColor: context.cs.surfaceContainerHigh),
                 ),
               ],
             ]),
@@ -425,17 +447,19 @@ class _TodayMetrics extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final steps = s.lastReading('steps');
-    final hr = s.lastReading('pulse');
-    final sleep = s.lastReading('sleep');
-    final glu = s.lastReading('glucose');
-    final bp = s.lastReading('bp');
+    final steps = s.lastReading('steps', profileId: profileId);
+    final hr = s.lastReading('pulse', profileId: profileId);
+    final sleep = s.lastReading('sleep', profileId: profileId);
+    final glu = s.lastReading('glucose', profileId: profileId);
+    final bp = s.lastReading('bp', profileId: profileId);
+    // Readings older than 7 days are shown with their age; empty tiles invite the user to add one.
+    String? sub(Reading? r) => r == null ? context.tr('no_reading_tap') : timeAgo(context, r.time);
     return OptionGrid(minTile: 150, children: [
+      MetricTile(icon: Icons.water_drop_rounded, label: context.tr('sugar_full'), value: glu == null ? '—' : glu.value.round().toString(), unit: glu == null ? null : 'mg/dL', color: AppColors.module[Module.diabetes], sub: sub(glu), onTap: () => showAddReading(context, type: 'glucose')),
+      MetricTile(icon: Icons.speed_rounded, label: context.tr('blood_pressure'), value: bp == null ? '—' : '${bp.value.round()}/${bp.value2?.round()}', color: AppColors.module[Module.bp], sub: sub(bp), onTap: () => showAddReading(context, type: 'bp')),
+      MetricTile(icon: Icons.favorite_rounded, label: context.tr('heart_rate'), value: hr == null ? '—' : hr.value.round().toString(), unit: hr == null ? null : 'bpm', color: const Color(0xFFE0565B), sub: sub(hr), onTap: () => showAddReading(context, type: 'pulse')),
       MetricTile(icon: Icons.directions_walk_rounded, label: context.tr('steps'), value: steps == null ? '—' : steps.value.round().toString(), color: const Color(0xFF1F7A45), sub: steps == null ? context.tr('connect_watch') : timeAgo(context, steps.time)),
-      MetricTile(icon: Icons.favorite_rounded, label: context.tr('heart_rate'), value: hr == null ? '—' : hr.value.round().toString(), unit: 'bpm', color: const Color(0xFFE0565B)),
-      MetricTile(icon: Icons.bedtime_rounded, label: context.tr('sleep'), value: sleep == null ? '—' : sleep.value.toStringAsFixed(1), unit: context.tr('hours_short'), color: const Color(0xFF6C4CD8)),
-      MetricTile(icon: Icons.water_drop_rounded, label: context.tr('sugar'), value: glu == null ? '—' : glu.value.round().toString(), unit: 'mg/dL', color: AppColors.module[Module.diabetes], sub: glu == null ? null : timeAgo(context, glu.time)),
-      MetricTile(icon: Icons.speed_rounded, label: context.tr('blood_pressure'), value: bp == null ? '—' : '${bp.value.round()}/${bp.value2?.round()}', color: AppColors.module[Module.bp], sub: bp == null ? null : timeAgo(context, bp.time)),
+      MetricTile(icon: Icons.bedtime_rounded, label: context.tr('sleep'), value: sleep == null ? '—' : sleep.value.toStringAsFixed(1), unit: sleep == null ? null : context.tr('hours_short'), color: const Color(0xFF6C4CD8), sub: sleep == null ? context.tr('connect_watch') : timeAgo(context, sleep.time)),
     ]);
   }
 }

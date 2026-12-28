@@ -7,16 +7,75 @@ import 'core/data/app_state.dart';
 import 'core/l10n/l10n.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/help/step_help.dart';
+import 'features/intro/intro_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/app_shell.dart';
+import 'widgets/ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
-  final state = await AppState.create();
-  await ModelRegistry.instance.loadAll();
-  await NotificationService.instance.init();
-  runApp(ChangeNotifierProvider.value(value: state, child: const SmartHealthApp()));
+  StepFlow.openHelp = showStepHelp;
+  runApp(const BootApp());
+}
+
+/// Shows the hospital-style opening while the data and the 10 AI models load, then the app.
+class BootApp extends StatefulWidget {
+  const BootApp({super.key});
+  @override
+  State<BootApp> createState() => _BootAppState();
+}
+
+class _BootAppState extends State<BootApp> {
+  AppState? _state;
+  bool _loaded = false;
+  bool _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final state = await AppState.create();
+    if (mounted) setState(() => _state = state);
+    await ModelRegistry.instance.loadAll();
+    await NotificationService.instance.init();
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _state;
+    final Widget child;
+    if (_done && s != null) {
+      child = ChangeNotifierProvider.value(key: const ValueKey('app'), value: s, child: const SmartHealthApp());
+    } else {
+      final lang = s?.localeCode ?? 'ur';
+      child = MaterialApp(
+        key: const ValueKey('intro'),
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(lang),
+        // until the settings are read (a few ms) show the same teal as the native splash
+        home: s == null
+            ? const Scaffold(backgroundColor: AppColors.teal)
+            : IntroScreen(
+                // first launch = full intro; afterwards the short version
+                full: !s.flag('introSeen'),
+                loaded: _loaded,
+                tagline: L10n.tr(lang, 'intro_tagline'),
+                loadingText: L10n.tr(lang, 'intro_loading'),
+                onDone: () {
+                  s.setFlag('introSeen', true);
+                  setState(() => _done = true);
+                },
+              ),
+      );
+    }
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
+  }
 }
 
 class SmartHealthApp extends StatelessWidget {

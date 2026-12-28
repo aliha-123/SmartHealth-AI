@@ -10,6 +10,7 @@ import '../../core/data/app_state.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/ui.dart';
+import '../care/ok_check.dart';
 
 /// Settings: text size, voice guide, simple picture mode (F7), helper mode (I7), low-data mode (H8),
 /// shake-to-SOS (H4), demo data.
@@ -36,6 +37,23 @@ class SettingsScreen extends StatelessWidget {
             Row(children: [const Icon(Icons.text_fields_rounded), gap12, Text(context.tr('text_size'), style: context.tt.titleSmall), const Spacer(), Text('${(s.textScale * 100).round()}%')]),
             Slider(value: s.textScale, min: 0.85, max: 1.5, divisions: 13, onChanged: (v) => s.textScale = v),
             Text(context.tr('text_size_preview'), style: context.tt.bodyLarge),
+          ]),
+        ),
+        gap8,
+        sw('simple_mode', 'simpleMode', Icons.touch_app_rounded, sub: 'simple_mode_sub'),
+        gap8,
+        AppCard(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OkCheckSettingsScreen())),
+          child: Row(children: [
+            const Icon(Icons.thumb_up_alt_rounded),
+            gap12,
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr('ok_title'), style: context.tt.titleSmall),
+                Text(context.tr('ok_settings_sub'), style: context.tt.bodySmall),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded),
           ]),
         ),
         gap8,

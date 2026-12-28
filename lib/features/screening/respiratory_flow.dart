@@ -128,6 +128,7 @@ class _RespiratoryFlowState extends State<RespiratoryFlow> {
     final steps = [_breathCount(), _oxygen(), _sounds(), _symptomsStep()];
     return StepFlow(
       title: context.tr('mod_respiratory'),
+      helpKey: const ['re_count', 're_oxygen', 're_sounds', 're_signs'][_step.clamp(0, 3)],
       color: color,
       step: _step,
       total: steps.length,

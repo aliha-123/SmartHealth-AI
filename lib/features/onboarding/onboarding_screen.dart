@@ -125,17 +125,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       (Icons.family_restroom_rounded, 'ob_point_family'),
     ];
     return _pad([
-      gap16,
-      GuideBubble(text: context.tr('ob_welcome_guide'), size: 76),
-      gap24,
-      Text(context.tr('ob_welcome_title'), style: context.tt.headlineMedium),
+      // Dr. Sehat with AI effects: waving, a glowing AI scan ring and the 5 health checks orbiting him
+      const Center(child: AnimatedDrSehat(size: 130, wave: true, aiEffects: true)),
       gap8,
-      Text(context.tr('ob_welcome_body'), style: context.tt.bodyLarge?.copyWith(color: context.cs.onSurfaceVariant)),
+      _SlideIn(delay: 0, child: _SpeechCard(text: context.tr('ob_welcome_guide'))),
+      gap16,
+      _SlideIn(delay: 1, child: Text(context.tr('ob_welcome_title'), style: context.tt.headlineMedium, textAlign: TextAlign.center)),
+      gap8,
+      _SlideIn(
+          delay: 2,
+          child: Text(context.tr('ob_welcome_body'),
+              textAlign: TextAlign.center, style: context.tt.bodyLarge?.copyWith(color: context.cs.onSurfaceVariant))),
       gap24,
-      for (final (icon, key) in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Row(children: [IconBubble(icon), gap16, Expanded(child: Text(context.tr(key), style: context.tt.titleSmall))]),
+      for (var i = 0; i < items.length; i++)
+        _SlideIn(
+          delay: 3 + i,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(children: [IconBubble(items[i].$1), gap16, Expanded(child: Text(context.tr(items[i].$2), style: context.tt.titleSmall))]),
+          ),
         ),
     ], button: FilledButton(onPressed: _next, child: Text(context.tr('continue'))));
   }
@@ -224,4 +232,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 await _finish();
               },
               child: Text(context.tr('start_with_demo'))));
+}
+
+/// Fades and slides a child in, one after another ([delay] = its place in the order).
+class _SlideIn extends StatelessWidget {
+  const _SlideIn({required this.delay, required this.child});
+  final int delay;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 450 + delay * 160),
+        curve: Interval((delay * 160) / (450 + delay * 160), 1, curve: Curves.easeOutCubic),
+        builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 18 * (1 - v)), child: c)),
+        child: child,
+      );
+}
+
+/// Dr. Sehat's greeting with a speaker button (the mouth moves while it is read aloud).
+class _SpeechCard extends StatelessWidget {
+  const _SpeechCard({required this.text});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        decoration: BoxDecoration(color: context.cs.primaryContainer, borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          Expanded(child: Text(text, style: context.tt.bodyLarge?.copyWith(color: context.cs.onPrimaryContainer))),
+          SpeakButton(text, small: true),
+        ]),
+      );
 }

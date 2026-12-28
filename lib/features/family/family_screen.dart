@@ -76,7 +76,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                       ),
                   ]),
                 ),
-                if (last.isNotEmpty) TriagePill(last.first.triage),
+                if (last.isNotEmpty) TriagePill(last.first.triage, score: last.first.score),
                 IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () => editProfile(context, p)),
               ]),
             );

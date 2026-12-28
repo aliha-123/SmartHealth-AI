@@ -46,6 +46,22 @@ Triage maxTriage(Triage a, Triage b) => a.index >= b.index ? a : b;
 
 int clampScore(num v) => v.round().clamp(0, 100).toInt();
 
+/// Turns a model probability into a 0-100 risk score that matches the model's own risk bands:
+/// 0-39 = low (below the 'moderate' threshold), 40-69 = some risk, 70-100 = high.
+/// (Earlier versions used the population percentile, which could show 73 for a low risk.)
+double riskScore(ModelOutput o) {
+  final p = o.value;
+  final mod = o.model.thresholds['moderate'] ?? 0.1;
+  final high = o.model.thresholds['high'] ?? 0.3;
+  final top = o.model.quantiles.isNotEmpty ? math.max(o.model.quantiles.last, high * 1.5) : math.min(1.0, high * 3);
+  if (p < mod) return 39 * (p / mod).clamp(0.0, 1.0);
+  if (p < high) return 40 + 29 * ((p - mod) / (high - mod)).clamp(0.0, 1.0);
+  return 70 + 30 * ((p - high) / (top - high)).clamp(0.0, 1.0);
+}
+
+/// Score band shared by every screen: 'low' (<40), 'some' (40-69), 'high' (70+).
+String scoreBand(int score) => score >= 70 ? 'high' : (score >= 40 ? 'some' : 'low');
+
 String fmt(double v, [int digits = 0]) => v.toStringAsFixed(digits);
 
 // ============================================================================================
@@ -195,8 +211,7 @@ ScreeningResult assessDiabetes(DiabetesInput i, {DateTime? now}) {
     'family_history_diabetes': p.familyDiabetes > 0 ? 1 : 0,
     'family_history_hypertension': p.familyHypertension ? 1 : 0,
   });
-  final pctF = fut.percentile, pctN = nowM.percentile;
-  var score = 0.6 * pctF + 0.4 * pctN;
+  var score = 0.6 * riskScore(fut) + 0.4 * riskScore(nowM);
 
   // symptoms (classic diabetes symptoms raise concern)
   final classic = i.symptoms.intersection({'thirst', 'urination', 'weight_loss', 'blurred_vision', 'slow_healing'});
@@ -224,11 +239,11 @@ ScreeningResult assessDiabetes(DiabetesInput i, {DateTime? now}) {
   final s = clampScore(score);
 
   if (rule == 'none' || rule == 'check') {
-    if (fut.value >= fut.model.thresholds['high']! || s >= 75) {
+    if (fut.value >= fut.model.thresholds['high']! || s >= 70) {
       headline = 'dm_head_high_risk';
       triage = maxTriage(triage, Triage.yellow);
       advice.addAll(['adv_test_sugar_soon', 'adv_walk_after_meal']);
-    } else if (s >= 50) {
+    } else if (s >= 40) {
       headline = 'dm_head_moderate';
       advice.add('adv_walk_after_meal');
     } else {
@@ -418,7 +433,11 @@ ScreeningResult assessBp(BpInput i, {DateTime? now}) {
   } else {
     // no BP machine: AI risk only
     headline = ml.value >= ml.model.thresholds['high']! ? 'bp_head_ml_high' : (ml.value >= ml.model.thresholds['moderate']! ? 'bp_head_ml_moderate' : 'bp_head_ml_low');
-    score = ml.percentile.toDouble();
+    score = riskScore(ml);
+    // keep the number inside the band the headline names
+    if (headline == 'bp_head_ml_high') score = math.max(score, 70.0);
+    if (headline == 'bp_head_ml_moderate') score = score.clamp(40, 69).toDouble();
+    if (headline == 'bp_head_ml_low') score = math.min(score, 39.0);
     if (headline == 'bp_head_ml_high') triage = Triage.yellow;
     advice.addAll(['adv_measure_bp', 'adv_less_salt']);
     reasons.addAll(reasonsFromModel(ml, values: {'f_age': '${p.age}', 'f_bmi': p.bmi == null ? '-' : fmt(p.bmi!, 1)}));
@@ -438,7 +457,7 @@ ScreeningResult assessBp(BpInput i, {DateTime? now}) {
     if (homeHigh) {
       triage = maxTriage(triage, Triage.yellow);
       advice.add('adv_bp_home_high');
-      score = math.max(score, 70);
+      score = math.max(score, 70.0);
     }
   }
   if (safety.isNotEmpty) headline = safety.first.replaceFirst('safe_bp_', 'bp_head_');
@@ -720,6 +739,26 @@ ScreeningResult assessJaundice(JaundiceInput i, {DateTime? now}) {
     }
     if (liver.isNotEmpty) reasons.add(Reason('f_liver_signs', 0.4 * liver.length, value: '${liver.length}'));
     conf = Confidence.low;
+    // beta eye-white colour check (adults): a yellow eye white raises concern like the "yellow eyes" sign
+    final eye = i.photoFeatures?['eye_yellow'];
+    if (eye != null) {
+      details['eye_yellow'] = eye;
+      if (eye >= 0.6) {
+        reasons.add(Reason('f_eye_photo_yellow', 1.2, value: '${(eye * 100).round()}%'));
+        score = math.max(score, 60.0);
+        if (triage == Triage.green) {
+          triage = Triage.yellow;
+          headline = 'jx_head_adult_possible';
+          advice.addAll(['adv_jx_lft', 'adv_jx_hepatitis_test']);
+        }
+      } else if (eye >= 0.35) {
+        reasons.add(Reason('f_eye_photo_yellow', 0.5, value: '${(eye * 100).round()}%'));
+        score = math.max(score, 40.0);
+      } else {
+        reasons.add(Reason('f_eye_photo_yellow', 0.2, value: '${(eye * 100).round()}%', increases: false));
+      }
+      advice.add('adv_eye_photo_beta');
+    }
   }
 
   return ScreeningResult(
@@ -819,7 +858,7 @@ ScreeningResult assessRespiratory(RespInput i, {DateTime? now}) {
       score = math.max(score, 90);
     } else if (fast) {
       triage = maxTriage(triage, Triage.yellow);
-      score = math.max(score, 70);
+      score = math.max(score, 70.0);
       advice.add('adv_resp_clinic_today');
     }
   }

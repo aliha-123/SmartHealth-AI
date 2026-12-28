@@ -81,7 +81,9 @@ class _DiabetesFlowState extends State<DiabetesFlow> {
   }
 
   Future<void> _fromPhoto() async {
-    final p = await MediaService.instance.photo();
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
     if (p == null) return;
     final text = await MediaService.instance.ocr(p.file);
     final v = text == null ? null : MediaService.glucoseFromText(text);
@@ -146,6 +148,7 @@ class _DiabetesFlowState extends State<DiabetesFlow> {
     final skipReading = _method == 'none';
     return StepFlow(
       title: context.tr('mod_diabetes'),
+      helpKey: const ['dm_method', 'dm_reading', 'dm_symptoms', 'dm_body'][_step.clamp(0, 3)],
       color: color,
       step: _step,
       total: steps.length,

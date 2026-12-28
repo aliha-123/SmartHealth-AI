@@ -7,10 +7,16 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/insights.dart';
 import '../../widgets/ui.dart';
+import '../fun/future_you_screen.dart';
+import '../fun/health_garden_screen.dart';
+import '../fun/myth_game_screen.dart';
+import '../fun/plate_game_screen.dart';
 import '../history/history_screen.dart';
+import '../tests/camera_pulse_screen.dart';
 import '../tests/cough_counter_screen.dart';
 import '../tests/hr_recovery_screen.dart';
 import '../tests/sit_stand_screen.dart';
+import '../voice/voice_checkup_screen.dart';
 import 'anemia_flow.dart';
 import 'bp_flow.dart';
 import 'diabetes_flow.dart';
@@ -81,7 +87,7 @@ class ScreeningHub extends StatelessWidget {
                                 style: context.tt.labelSmall,
                               ),
                             ),
-                            if (s.lastResult(m) != null) TriagePill(s.lastResult(m)!.triage),
+                            if (s.lastResult(m) != null) TriagePill(s.lastResult(m)!.triage, score: s.lastResult(m)!.score),
                           ]),
                         ]),
                       ),
@@ -94,9 +100,18 @@ class ScreeningHub extends StatelessWidget {
           }),
           SectionHeader(context.tr('fitness_tests'), subtitle: context.tr('fitness_tests_sub')),
           OptionGrid(minTile: 220, children: [
+            _TestTile(Icons.mic_rounded, 'vc_title', 'vc_menu_sub', () => const VoiceCheckupScreen()),
+            _TestTile(Icons.favorite_rounded, 'pulse_title', 'pulse_menu_sub', () => const CameraPulseScreen()),
             _TestTile(Icons.chair_alt_rounded, 'test_sit_stand', 'test_sit_stand_sub', () => const SitStandScreen()),
             _TestTile(Icons.stairs_rounded, 'test_hr_recovery', 'test_hr_recovery_sub', () => const HrRecoveryScreen()),
             _TestTile(Icons.nightlight_round, 'test_cough_counter', 'test_cough_counter_sub', () => const CoughCounterScreen()),
+          ]),
+          SectionHeader(context.tr('play_learn'), subtitle: context.tr('play_learn_sub')),
+          OptionGrid(minTile: 220, children: [
+            _TestTile(Icons.elderly_rounded, 'fy_title', 'fy_menu_sub', () => const FutureYouScreen()),
+            _TestTile(Icons.park_rounded, 'garden_title', 'garden_menu_sub', () => const HealthGardenScreen()),
+            _TestTile(Icons.quiz_rounded, 'mf_title', 'mf_menu_sub', () => const MythGameScreen()),
+            _TestTile(Icons.restaurant_rounded, 'plate_title', 'plate_menu_sub', () => const PlateGameScreen()),
           ]),
           gap16,
           InfoBanner(text: context.tr('disclaimer_short'), icon: Icons.medical_information_outlined),

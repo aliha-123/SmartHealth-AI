@@ -10,10 +10,12 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/insights.dart';
 import '../../widgets/ui.dart';
 import '../emergency/sos_screen.dart';
+import '../family/family_screen.dart';
 import '../food/food_screen.dart';
 import '../reports/doctor_helper_screen.dart';
 import '../reports/qr_card_screen.dart';
 import '../reports/report_service.dart';
+import 'result_reveal.dart';
 import 'what_if.dart';
 
 /// The result of a screening: score, green/yellow/red action, confidence, the reasons (explainable AI),
@@ -29,14 +31,15 @@ class ResultScreen extends StatefulWidget {
 class _ResultScreenState extends State<ResultScreen> {
   ScreeningResult get r => widget.result;
 
+  // a fresh result first shows the "AI is checking..." reveal, then the result (with confetti if it is good)
+  late bool _revealing = widget.fresh;
+  bool _confetti = false;
+
   @override
   void initState() {
     super.initState();
     if (widget.fresh) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final s = context.read<AppState>();
-        if (s.voiceGuide) TtsService.instance.speak('${context.tr(r.headline)}. ${context.tr('action_${r.triage.name}')}', context.lang);
-        if (r.triage == Triage.red) _alertGuardians();
         if (r.triage != Triage.green) {
           // closed-loop referral reminder in 14 days (C7)
           await NotificationService.instance.once(r.id.hashCode & 0x7fffffff, context.tr('followup_title'),
@@ -44,6 +47,17 @@ class _ResultScreenState extends State<ResultScreen> {
         }
       });
     }
+  }
+
+  void _revealDone() {
+    if (!_revealing || !mounted) return;
+    setState(() {
+      _revealing = false;
+      _confetti = r.triage == Triage.green && r.score < 40;
+    });
+    final s = context.read<AppState>();
+    if (s.voiceGuide) TtsService.instance.speak('${context.tr(r.headline)}. ${context.tr(_actionKey(r))}', context.lang);
+    if (r.triage == Triage.red) _alertGuardians();
   }
 
   /// Danger reading -> offer to alert the family guardians (G2).
@@ -75,14 +89,19 @@ class _ResultScreenState extends State<ResultScreen> {
                 Text('${p?.name ?? ''} • ${fmtDate(r.time)} ${fmtTime(r.time)}', style: context.tt.bodySmall),
               ]),
             ),
-            SpeakButton('${context.tr(r.headline)}. ${context.tr('action_${r.triage.name}')}. ${r.advice.take(2).map(context.tr).join('. ')}'),
+            SpeakButton('${context.tr(r.headline)}. ${context.tr(_actionKey(r))}. ${r.advice.take(2).map(context.tr).join('. ')}'),
           ]),
           gap16,
-          ScoreGauge(score: r.score, triage: r.triage),
-          gap12,
-          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [TriagePill(r.triage, big: true), ConfidenceChip(r.confidence)]),
-          gap16,
+          // face first: Dr. Sehat's expression + one plain sentence, then the number
+          AnimatedDrSehat(size: 96, mood: moodFor(r.triage, r.score)),
+          gap8,
           Text(context.tr(r.headline), style: context.tt.headlineSmall, textAlign: TextAlign.center),
+          gap12,
+          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [TriagePill(r.triage, big: true, score: r.score), ConfidenceChip(r.confidence)]),
+          gap16,
+          ScoreGauge(score: r.score, triage: r.triage, size: 180),
+          gap8,
+          Text(context.tr('score_explain', {'s': r.score}), style: context.tt.bodySmall, textAlign: TextAlign.center),
         ]),
       ),
       gap12,
@@ -97,7 +116,19 @@ class _ResultScreenState extends State<ResultScreen> {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: InfoBanner(text: context.tr(f), icon: Icons.report_problem_outlined, color: AppColors.amber)),
       ],
       SectionHeader(context.tr('why_this_result'), subtitle: context.tr('why_sub')),
-      AppCard(child: ReasonBars(reasons: r.reasons, max: 4)),
+      // a missing BMI is not a reason: it is shown as a prompt to add height instead
+      AppCard(child: ReasonBars(reasons: r.reasons.where((x) => !(x.key == 'f_bmi' && (x.value == null || x.value == '-'))).toList(), max: 4)),
+      if ((r.module == Module.diabetes || r.module == Module.bp) && p != null && p.bmi == null) ...[
+        gap8,
+        AppCard(
+          child: Row(children: [
+            const Icon(Icons.straighten_rounded, color: AppColors.amber),
+            gap12,
+            Expanded(child: Text(context.tr('bmi_missing'), style: context.tt.bodyMedium)),
+            TextButton(onPressed: () => editProfile(context, p), child: Text(context.tr('add_height'))),
+          ]),
+        ),
+      ],
       _KeyNumbers(result: r),
       if (previous != null) ...[SectionHeader(context.tr('past_vs_now')), _Compare(prev: previous, now: r)],
     ];
@@ -148,9 +179,25 @@ class _ResultScreenState extends State<ResultScreen> {
       InfoBanner(text: context.tr('disclaimer_short'), icon: Icons.medical_information_outlined),
     ];
 
+    if (_revealing) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.tr('your_result'))),
+        body: RevealView(color: c, onDone: _revealDone),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('your_result'))),
-      body: PageBody(maxWidth: 1180, children: [
+      body: Stack(children: [
+        _resultBody(wide, left, right),
+        if (_confetti) const Positioned.fill(child: ConfettiOverlay()),
+        // a calm red glow around the screen for urgent results
+        if (r.triage == Triage.red) const Positioned.fill(child: IgnorePointer(child: _RedGlow())),
+      ]),
+    );
+  }
+
+  Widget _resultBody(bool wide, List<Widget> left, List<Widget> right) {
+    return PageBody(maxWidth: 1180, children: [
         if (wide)
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
@@ -161,9 +208,33 @@ class _ResultScreenState extends State<ResultScreen> {
           ...left,
           ...right,
         ],
-      ]),
-    );
+      ]);
   }
+}
+
+class _RedGlow extends StatefulWidget {
+  const _RedGlow();
+  @override
+  State<_RedGlow> createState() => _RedGlowState();
+}
+
+class _RedGlowState extends State<_RedGlow> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.red.withValues(alpha: 0.15 + 0.35 * _c.value), width: 6),
+          ),
+        ),
+      );
 }
 
 class _Act extends StatelessWidget {
@@ -186,10 +257,13 @@ class _ActionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = result.triage;
-    final c = AppColors.triage(t);
-    final icon = switch (t) { Triage.green => Icons.thumb_up_alt_rounded, Triage.yellow => Icons.local_hospital_rounded, Triage.red => Icons.emergency_rounded };
+    final watch = AppColors.watch(t, result.score);
+    final c = AppColors.risk(t, result.score);
+    final icon = watch
+        ? Icons.visibility_rounded
+        : switch (t) { Triage.green => Icons.thumb_up_alt_rounded, Triage.yellow => Icons.local_hospital_rounded, Triage.red => Icons.emergency_rounded };
     return AppCard(
-      color: AppColors.triageBg(t, context.theme.brightness),
+      color: AppColors.riskBg(t, result.score, context.theme.brightness),
       border: c.withValues(alpha: 0.5),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -197,8 +271,8 @@ class _ActionBanner extends StatelessWidget {
           gap12,
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.tr('action_${t.name}'), style: context.tt.titleMedium?.copyWith(color: c)),
-              Text(context.tr('action_${t.name}_sub'), style: context.tt.bodySmall),
+              Text(context.tr(_actionKey(result)), style: context.tt.titleMedium?.copyWith(color: c)),
+              Text(context.tr('${_actionKey(result)}_sub'), style: context.tt.bodySmall),
             ]),
           ),
         ]),
@@ -285,7 +359,7 @@ class _Compare extends StatelessWidget {
           child: Column(children: [
             Text(label, style: context.tt.labelMedium),
             Text('${r.score}', style: const TextStyle(fontFamily: 'Poppins', fontSize: 28, fontWeight: FontWeight.w700)),
-            TriagePill(r.triage),
+            TriagePill(r.triage, score: r.score),
             gap4,
             Text(fmtDate(r.time), style: context.tt.bodySmall),
           ]),
@@ -303,3 +377,6 @@ class _Compare extends StatelessWidget {
     );
   }
 }
+
+/// Action message key: green results with a score of 40+ say "keep watch" instead of "doing well".
+String _actionKey(ScreeningResult r) => AppColors.watch(r.triage, r.score) ? 'action_watch' : 'action_${r.triage.name}';

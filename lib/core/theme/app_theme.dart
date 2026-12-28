@@ -42,6 +42,10 @@ class AppColors {
     Module.checkin: Color(0xFF0E7C86),
   };
 
+  /// A green (no urgent action) result whose score is 40+ is shown amber: "some risk, keep watch".
+  static bool watch(Triage t, int? score) => t == Triage.green && score != null && score >= 40;
+  static Color risk(Triage t, int? score) => watch(t, score) ? amber : triage(t);
+  static Color riskBg(Triage t, int? score, Brightness b) => watch(t, score) ? triageBg(Triage.yellow, b) : triageBg(t, b);
   static Color triage(Triage t) => switch (t) { Triage.green => green, Triage.yellow => amber, Triage.red => red };
   static Color triageBg(Triage t, Brightness b) => b == Brightness.dark
       ? triage(t).withValues(alpha: 0.18)

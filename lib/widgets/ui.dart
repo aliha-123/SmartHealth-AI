@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import '../core/data/models.dart';
 import '../core/l10n/l10n.dart';
 import '../core/services/tts_service.dart';
 import '../core/theme/app_theme.dart';
+import 'dr_sehat.dart';
+
+export 'dr_sehat.dart';
 
 /// Shared UI kit. Every screen is built from these pieces so the app looks and behaves the same everywhere.
 
@@ -132,16 +136,20 @@ class IconBubble extends StatelessWidget {
 }
 
 class TriagePill extends StatelessWidget {
-  const TriagePill(this.triage, {super.key, this.big = false});
+  const TriagePill(this.triage, {super.key, this.big = false, this.score});
   final Triage triage;
   final bool big;
+
+  /// When given, a green result with score 40+ shows as "Some risk" (amber) so the pill matches the score.
+  final int? score;
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.triage(triage);
-    final label = context.tr('triage_${triage.name}');
+    final watch = AppColors.watch(triage, score);
+    final c = AppColors.risk(triage, score);
+    final label = context.tr(watch ? 'triage_watch' : 'triage_${triage.name}');
     return Container(
       padding: EdgeInsets.symmetric(horizontal: big ? 14 : 10, vertical: big ? 6 : 3),
-      decoration: BoxDecoration(color: AppColors.triageBg(triage, context.theme.brightness), borderRadius: BorderRadius.circular(30)),
+      decoration: BoxDecoration(color: AppColors.riskBg(triage, score, context.theme.brightness), borderRadius: BorderRadius.circular(30)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
         const SizedBox(width: 6),
@@ -195,7 +203,7 @@ class ScoreGauge extends StatelessWidget {
         width: size,
         height: size * 0.62,
         child: CustomPaint(
-          painter: _GaugePainter(v / 100, AppColors.triage(triage), context.cs.surfaceContainerHigh),
+          painter: _GaugePainter(v / 100, AppColors.risk(triage, score), context.cs.surfaceContainerHigh),
           child: Align(
             alignment: const Alignment(0, 0.75),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -437,7 +445,8 @@ class NumberField extends StatelessWidget {
 double? parseNum(String s) => double.tryParse(s.trim());
 
 /// Step-by-step flow scaffold with a progress bar (used by every screening).
-class StepFlow extends StatelessWidget {
+/// Shows "Step X of Y", the helper-mode banner, and Dr. Sehat's help button for the current step.
+class StepFlow extends StatefulWidget {
   const StepFlow({
     super.key,
     required this.title,
@@ -450,6 +459,7 @@ class StepFlow extends StatelessWidget {
     this.nextEnabled = true,
     this.color,
     this.secondary,
+    this.helpKey,
   });
   final String title;
   final int step;
@@ -461,64 +471,175 @@ class StepFlow extends StatelessWidget {
   final bool nextEnabled;
   final Color? color;
   final Widget? secondary;
+
+  /// Which Dr. Sehat help topics to offer on this step (see features/help/step_help.dart).
+  final String? helpKey;
+
+  /// Set by the app at start-up: opens the help sheet for a key (kept here to avoid an import cycle).
+  static Future<void> Function(BuildContext context, String key)? openHelp;
+
+  @override
+  State<StepFlow> createState() => _StepFlowState();
+}
+
+class _StepFlowState extends State<StepFlow> {
+  Timer? _idle;
+  bool _nudge = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restartIdle();
+  }
+
+  @override
+  void didUpdateWidget(covariant StepFlow old) {
+    super.didUpdateWidget(old);
+    if (old.step != widget.step) _restartIdle();
+  }
+
+  void _restartIdle() {
+    _idle?.cancel();
+    if (_nudge) setState(() => _nudge = false);
+    _idle = Timer(const Duration(seconds: 20), () {
+      if (mounted && widget.helpKey != null) setState(() => _nudge = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _idle?.cancel();
+    super.dispose();
+  }
+
+  void _help() {
+    setState(() => _nudge = false);
+    final key = widget.helpKey;
+    if (key != null) StepFlow.openHelp?.call(context, key);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final c = color ?? context.cs.primary;
+    final c = widget.color ?? context.cs.primary;
+    final helper = context.watch<AppState>().helperMode;
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(widget.title),
         leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).maybePop()),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(10),
+          preferredSize: const Size.fromHeight(30),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: (step + 1) / total),
-              duration: const Duration(milliseconds: 400),
-              builder: (_, v, __) => ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(value: v, minHeight: 6, color: c, backgroundColor: context.cs.surfaceContainerHigh),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: (widget.step + 1) / widget.total),
+                duration: const Duration(milliseconds: 400),
+                builder: (_, v, __) => ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(value: v, minHeight: 6, color: c, backgroundColor: context.cs.surfaceContainerHigh),
+                ),
               ),
-            ),
+              const SizedBox(height: 4),
+              Text(context.tr('step_of', {'n': widget.step + 1, 't': widget.total}),
+                  style: context.tt.labelMedium?.copyWith(color: context.cs.onSurfaceVariant)),
+            ]),
           ),
         ),
       ),
       body: SafeArea(
-        child: Column(children: [
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              transitionBuilder: (w, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(position: Tween(begin: const Offset(0.04, 0), end: Offset.zero).animate(a), child: w),
-              ),
-              child: KeyedSubtree(key: ValueKey(step), child: child),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-            decoration: BoxDecoration(color: context.cs.surface, border: Border(top: BorderSide(color: context.cs.outline))),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 700),
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _restartIdle(),
+          child: Column(children: [
+            if (helper)
+              Container(
+                width: double.infinity,
+                color: AppColors.amber.withValues(alpha: 0.12),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 child: Row(children: [
-                  if (onBack != null && step > 0) ...[
-                    OutlinedButton(onPressed: onBack, child: Text(context.tr('back'))),
-                    gap12,
-                  ],
-                  if (secondary != null) ...[secondary!, gap12],
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: c),
-                      onPressed: nextEnabled ? onNext : null,
-                      child: Text(nextLabel ?? context.tr('next')),
-                    ),
-                  ),
+                  const Icon(Icons.elderly_rounded, color: AppColors.amber),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(context.tr('helper_banner'), style: context.tt.bodySmall)),
                 ]),
               ),
+            Expanded(
+              child: Stack(children: [
+                Positioned.fill(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    transitionBuilder: (w, a) => FadeTransition(
+                      opacity: a,
+                      child: SlideTransition(position: Tween(begin: const Offset(0.04, 0), end: Offset.zero).animate(a), child: w),
+                    ),
+                    child: KeyedSubtree(key: ValueKey(widget.step), child: widget.child),
+                  ),
+                ),
+                if (widget.helpKey != null)
+                  PositionedDirectional(
+                    end: 12,
+                    bottom: 10,
+                    child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      AnimatedOpacity(
+                        opacity: _nudge ? 1 : 0,
+                        duration: const Duration(milliseconds: 300),
+                        child: _nudge
+                            ? Container(
+                                margin: const EdgeInsetsDirectional.only(end: 6, bottom: 30),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: context.cs.surface,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10)],
+                                ),
+                                child: Text(context.tr('help_nudge'), style: context.tt.labelLarge),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      Semantics(
+                        button: true,
+                        label: context.tr('help_button'),
+                        child: GestureDetector(
+                          onTap: _help,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.cs.surface,
+                              boxShadow: [BoxShadow(color: AppColors.teal.withValues(alpha: 0.35), blurRadius: 12)],
+                            ),
+                            padding: const EdgeInsets.all(3),
+                            child: AnimatedDrSehat(size: 58, wave: _nudge),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+              ]),
             ),
-          ),
-        ]),
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+              decoration: BoxDecoration(color: context.cs.surface, border: Border(top: BorderSide(color: context.cs.outline))),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: Row(children: [
+                    if (widget.onBack != null && widget.step > 0) ...[
+                      OutlinedButton(onPressed: widget.onBack, child: Text(context.tr('back'))),
+                      gap12,
+                    ],
+                    if (widget.secondary != null) ...[widget.secondary!, gap12],
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: c, minimumSize: const Size.fromHeight(52)),
+                        onPressed: widget.nextEnabled ? widget.onNext : null,
+                        child: Text(widget.nextLabel ?? context.tr('next')),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
@@ -618,69 +739,15 @@ IconData moduleIcon(Module m) => switch (m) {
     };
 
 /// "Dr. Sehat" friendly guide character (F8), drawn in code so it works offline at any size.
+/// Dr. Sehat, the guide character (now animated: see dr_sehat.dart).
 class DrSehat extends StatelessWidget {
-  const DrSehat({super.key, this.size = 88, this.wave = false});
+  const DrSehat({super.key, this.size = 88, this.wave = false, this.mood = DrMood.happy, this.aiEffects = false});
   final double size;
   final bool wave;
+  final DrMood mood;
+  final bool aiEffects;
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _DrPainter(context.isDark)));
-}
-
-class _DrPainter extends CustomPainter {
-  _DrPainter(this.dark);
-  final bool dark;
-  @override
-  void paint(Canvas canvas, Size s) {
-    final w = s.width;
-    final c = Offset(w / 2, w / 2);
-    canvas.drawCircle(c, w / 2, Paint()..color = AppColors.teal.withValues(alpha: 0.14));
-    // coat
-    final coat = Path()
-      ..moveTo(w * 0.18, w)
-      ..quadraticBezierTo(w * 0.2, w * 0.66, w * 0.5, w * 0.64)
-      ..quadraticBezierTo(w * 0.8, w * 0.66, w * 0.82, w)
-      ..close();
-    canvas.save();
-    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: w / 2)));
-    canvas.drawPath(coat, Paint()..color = Colors.white);
-    canvas.drawPath(coat, Paint()
-      ..color = AppColors.line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.012);
-    // stethoscope
-    final st = Paint()
-      ..color = AppColors.teal
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.03
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(Rect.fromCenter(center: Offset(w * 0.5, w * 0.72), width: w * 0.34, height: w * 0.22), 0.2, 2.7, false, st);
-    canvas.drawCircle(Offset(w * 0.62, w * 0.86), w * 0.035, Paint()..color = AppColors.teal);
-    canvas.restore();
-    // face
-    canvas.drawCircle(Offset(w * 0.5, w * 0.42), w * 0.2, Paint()..color = const Color(0xFFE8B98F));
-    // hair / cap
-    canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.5, w * 0.40), radius: w * 0.205), math.pi, math.pi, true,
-        Paint()..color = const Color(0xFF2D2A32));
-    // eyes + smile
-    final ink = Paint()..color = const Color(0xFF2D2A32);
-    canvas.drawCircle(Offset(w * 0.43, w * 0.44), w * 0.022, ink);
-    canvas.drawCircle(Offset(w * 0.57, w * 0.44), w * 0.022, ink);
-    canvas.drawArc(Rect.fromCenter(center: Offset(w * 0.5, w * 0.49), width: w * 0.14, height: w * 0.09), 0.2, 2.7, false,
-        Paint()
-          ..color = const Color(0xFF8A3B2E)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = w * 0.018
-          ..strokeCap = StrokeCap.round);
-    // red cross badge
-    final b = Offset(w * 0.33, w * 0.80);
-    canvas.drawCircle(b, w * 0.06, Paint()..color = AppColors.red);
-    final cr = Paint()..color = Colors.white;
-    canvas.drawRect(Rect.fromCenter(center: b, width: w * 0.07, height: w * 0.022), cr);
-    canvas.drawRect(Rect.fromCenter(center: b, width: w * 0.022, height: w * 0.07), cr);
-  }
-
-  @override
-  bool shouldRepaint(_DrPainter o) => o.dark != dark;
+  Widget build(BuildContext context) => AnimatedDrSehat(size: size, wave: wave, mood: mood, aiEffects: aiEffects);
 }
 
 /// Speech bubble from Dr. Sehat.
@@ -708,3 +775,32 @@ class GuideBubble extends StatelessWidget {
         ),
       ]);
 }
+
+/// Asks whether to take a new photo or choose one from the gallery.
+/// Returns true = camera, false = gallery, null = cancelled.
+Future<bool?> askPhotoSource(BuildContext context) => showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(ctx.tr('photo_source_title'), style: ctx.tt.titleMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.photo_camera_rounded),
+              label: Text(ctx.tr('take_new_photo')),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(ctx, false),
+              icon: const Icon(Icons.photo_library_rounded),
+              label: Text(ctx.tr('choose_gallery')),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+          ]),
+        ),
+      ),
+    );

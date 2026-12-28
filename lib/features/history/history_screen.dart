@@ -53,7 +53,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               gap8,
               Column(children: [
                 Text('${r.score}', style: const TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w700)),
-                TriagePill(r.triage),
+                TriagePill(r.triage, score: r.score),
               ]),
             ]),
           ),

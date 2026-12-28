@@ -125,7 +125,7 @@ class _LhwScreenState extends State<LhwScreen> {
                   ProfileAvatar(profile: p),
                   gap12,
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(p.name, style: context.tt.titleSmall), Text('${context.tr(moduleIconLabel(r.module))} • ${fmtDate(r.time)}', style: context.tt.bodySmall)])),
-                  TriagePill(r.triage),
+                  TriagePill(r.triage, score: r.score),
                 ]),
               ),
             ),

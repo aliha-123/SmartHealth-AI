@@ -31,6 +31,10 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
   String? _issue;
   bool _busy = false;
   final Set<String> _signs = {};
+  // adult eye-white photo (beta, optional)
+  Uint8List? _eyePreview;
+  Map<String, double>? _eyeFeatures;
+  String? _eyeIssue;
 
   @override
   void initState() {
@@ -44,10 +48,12 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
     }
   }
 
-  List<String> get _order => _newborn ? ['who', 'baby', 'photo', 'signs'] : ['who', 'signs'];
+  List<String> get _order => _newborn ? ['who', 'baby', 'photo', 'signs'] : ['who', 'eye', 'signs'];
 
   Future<void> _takePhoto() async {
-    final p = await MediaService.instance.photo();
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
     if (p == null) return;
     setState(() => _busy = true);
     // square crop from the centre = the card inside the on-screen frame
@@ -63,6 +69,24 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
     });
   }
 
+  Future<void> _takeEyePhoto() async {
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
+    if (p == null) return;
+    setState(() => _busy = true);
+    final side = p.image.width < p.image.height ? p.image.width : p.image.height;
+    final sq = img.copyCrop(p.image, x: (p.image.width - side) ~/ 2, y: (p.image.height - side) ~/ 2, width: side, height: side);
+    final q = ColorFeatures.quality(sq);
+    final f = q.tooDark || q.blurry ? null : ColorFeatures.eyeWhite(sq);
+    setState(() {
+      _busy = false;
+      _eyePreview = Uint8List.fromList(img.encodeJpg(img.copyResize(sq, width: 500), quality: 85));
+      _eyeIssue = q.tooDark ? 'photo_too_dark' : (q.blurry ? 'photo_blurry' : (f == null ? 'eye_not_found' : null));
+      _eyeFeatures = f;
+    });
+  }
+
   Future<void> _finish() async {
     final s = context.read<AppState>();
     final r = assessJaundice(JaundiceInput(
@@ -71,7 +95,7 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
       ageDays: parseNum(_ageDays.text),
       gestationWeeks: parseNum(_ga.text),
       birthWeightG: parseNum(_bw.text),
-      photoFeatures: _newborn ? _features : null,
+      photoFeatures: _newborn ? _features : _eyeFeatures,
       signs: _signs,
     ));
     await s.addResult(r);
@@ -83,9 +107,10 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
   Widget build(BuildContext context) {
     final order = _order;
     final cur = order[_step.clamp(0, order.length - 1)];
-    final Widget body = switch (cur) { 'who' => _who(), 'baby' => _baby(), 'photo' => _photo(), _ => _signsStep() };
+    final Widget body = switch (cur) { 'who' => _who(), 'baby' => _baby(), 'photo' => _photo(), 'eye' => _eye(), _ => _signsStep() };
     return StepFlow(
       title: context.tr('mod_jaundice'),
+      helpKey: 'jx_$cur',
       color: color,
       step: _step,
       total: order.length,
@@ -147,6 +172,37 @@ class _JaundiceFlowState extends State<JaundiceFlow> {
         InfoBanner(text: context.tr('jx_card_howto'), icon: Icons.crop_square_rounded),
         gap8,
         InfoBanner(text: context.tr('jx_photo_beta_note'), icon: Icons.science_outlined),
+      ]);
+
+  Widget _eye() => PageBody(maxWidth: 700, children: [
+        StepHeader(title: context.tr('jx_eye_title'), body: context.tr('jx_eye_body'), icon: Icons.remove_red_eye_rounded, color: color),
+        AppCard(
+          child: Column(children: [
+            AspectRatio(
+              aspectRatio: 1.4,
+              child: Container(
+                decoration: BoxDecoration(color: context.cs.surfaceContainer, borderRadius: BorderRadius.circular(14)),
+                child: _eyePreview != null
+                    ? ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.memory(_eyePreview!, fit: BoxFit.contain))
+                    : Center(child: Icon(Icons.visibility_rounded, size: 72, color: color.withValues(alpha: 0.5))),
+              ),
+            ),
+            gap12,
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: color),
+              onPressed: _busy ? null : _takeEyePhoto,
+              icon: const Icon(Icons.photo_camera_rounded),
+              label: Text(context.tr(_eyePreview == null ? 'take_photo' : 'retake_photo')),
+            ),
+          ]),
+        ),
+        gap12,
+        if (_eyeIssue != null) InfoBanner(text: context.tr(_eyeIssue!), icon: Icons.report_problem_outlined, color: AppColors.amber),
+        if (_eyeFeatures != null) InfoBanner(text: context.tr('photo_ok'), icon: Icons.check_circle_outline, color: AppColors.green),
+        gap12,
+        InfoBanner(text: context.tr('jx_eye_beta_note'), icon: Icons.science_outlined),
+        gap8,
+        Text(context.tr('jx_eye_optional'), style: context.tt.bodySmall, textAlign: TextAlign.center),
       ]);
 
   Widget _signsStep() {

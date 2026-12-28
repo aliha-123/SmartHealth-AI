@@ -83,7 +83,9 @@ class _BpFlowState extends State<BpFlow> {
   }
 
   Future<void> _photo(bool second) async {
-    final p = await MediaService.instance.photo();
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
     if (p == null) return;
     final text = await MediaService.instance.ocr(p.file);
     final v = text == null ? null : MediaService.bpFromText(text);
@@ -163,6 +165,7 @@ class _BpFlowState extends State<BpFlow> {
     final readingsOk = _noMachine || (parseNum(_s1.text) != null && parseNum(_d1.text) != null);
     return StepFlow(
       title: context.tr('mod_bp'),
+      helpKey: const ['bp_prep', 'bp_read', 'bp_signs'][_step.clamp(0, 2)],
       color: color,
       step: _step,
       total: steps.length,

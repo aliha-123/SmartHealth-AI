@@ -39,7 +39,7 @@ double? _avg(Iterable<double> v) => v.isEmpty ? null : v.reduce((a, b) => a + b)
     return (key: sNow > sPrev ? 'ins_steps_up' : 'ins_steps_down', args: {'n': ((sNow - sPrev).abs() / sPrev * 100).round()});
   }
   final checks = s.activeDaysThisWeek(profileId: pid);
-  if (checks > 0) return (key: 'ins_active_days', args: {'n': checks});
+  if (checks > 0) return (key: checks == 1 ? 'ins_active_day_one' : 'ins_active_days', args: {'n': checks});
   return null;
 }
 

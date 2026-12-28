@@ -37,7 +37,9 @@ class _AnemiaFlowState extends State<AnemiaFlow> {
   List<String> get _order => ['method', if (_useReport) 'report', if (_usePhoto) 'photo', 'symptoms'];
 
   Future<void> _scanReport() async {
-    final p = await MediaService.instance.photo();
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
     if (p == null) return;
     setState(() => _busy = true);
     final text = await MediaService.instance.ocr(p.file);
@@ -60,7 +62,9 @@ class _AnemiaFlowState extends State<AnemiaFlow> {
   }
 
   Future<void> _takePhoto() async {
-    final p = await MediaService.instance.photo();
+    final cam = await askPhotoSource(context);
+    if (cam == null || !mounted) return;
+    final p = await MediaService.instance.photo(camera: cam);
     if (p == null) return;
     setState(() => _busy = true);
     // the guide box on screen covers the middle band of the photo
@@ -116,6 +120,7 @@ class _AnemiaFlowState extends State<AnemiaFlow> {
     final ok = switch (cur) { 'report' => parseNum(_hb.text) != null, 'method' => true, _ => true };
     return StepFlow(
       title: context.tr('mod_anemia'),
+      helpKey: 'an_${order[_step.clamp(0, order.length - 1)]}',
       color: color,
       step: _step,
       total: order.length,

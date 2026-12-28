@@ -9,8 +9,24 @@ class TtsService {
   final FlutterTts _tts = FlutterTts();
   bool _ready = false;
   String? _lang;
+  bool _handlers = false;
+
+  /// True while the app is speaking - Dr. Sehat moves his mouth.
+  final ValueNotifier<bool> speaking = ValueNotifier(false);
+
+  void _setHandlers() {
+    if (_handlers) return;
+    _handlers = true;
+    try {
+      _tts.setStartHandler(() => speaking.value = true);
+      _tts.setCompletionHandler(() => speaking.value = false);
+      _tts.setCancelHandler(() => speaking.value = false);
+      _tts.setErrorHandler((_) => speaking.value = false);
+    } catch (_) {}
+  }
 
   Future<void> _init(String lang) async {
+    _setHandlers();
     final code = lang == 'en' ? 'en-US' : 'ur-PK';
     if (_ready && _lang == code) return;
     try {
@@ -33,9 +49,24 @@ class TtsService {
   }
 
   Future<void> stop() async {
+    speaking.value = false;
     try {
       await _tts.stop();
     } catch (_) {}
+  }
+
+  /// Speaks and waits until the sentence is finished (voice-only check-up).
+  Future<void> speakAndWait(String text, String lang) async {
+    await _init(lang);
+    try {
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.stop();
+      await _tts.speak(text);
+    } catch (_) {}
+    try {
+      await _tts.awaitSpeakCompletion(false);
+    } catch (_) {}
+    speaking.value = false;
   }
 
   /// Saves the spoken text as an audio file (Urdu voice-note report, I6). Android/iOS only.

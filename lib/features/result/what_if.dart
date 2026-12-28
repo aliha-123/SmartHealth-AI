@@ -73,7 +73,11 @@ class _WhatIfSimulatorState extends State<WhatIfSimulator> {
           ),
         ]),
         gap8,
-        _slider(context.tr('weight'), '${_weight.round()} kg', _weight, 35, 140, (v) => setState(() => _weight = v)),
+        // weight only changes the AI through BMI, which needs height
+        if (widget.profile.heightCm != null)
+          _slider(context.tr('weight'), '${_weight.round()} kg', _weight, 35, 140, (v) => setState(() => _weight = v))
+        else
+          Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(context.tr('whatif_need_height'), style: context.tt.bodySmall)),
         if (widget.result.module == Module.diabetes) ...[
           _slider(context.tr('daily_steps'), '${_steps.round()}', _steps, 1000, 15000, (v) => setState(() => _steps = v)),
           if (widget.result.inputs['sbp'] != null) _slider(context.tr('upper_sys'), '${_sys.round()}', _sys, 90, 200, (v) => setState(() => _sys = v)),

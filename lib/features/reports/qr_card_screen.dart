@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,29 +16,33 @@ class QrCardScreen extends StatelessWidget {
   const QrCardScreen({super.key, this.result});
   final ScreeningResult? result;
 
+  /// Plain readable text, so any phone camera or QR scanner shows it without an app.
+  /// No name or phone number - only age, sex and results.
   static String payload(AppState s, {ScreeningResult? only}) {
     final p = s.activeProfile!;
+    final lang = s.localeCode;
+    String t(String k, [Map<String, Object?>? a]) => L10n.tr(lang, k, a);
     final rs = only != null ? [only] : Module.values.map((m) => s.lastResult(m)).whereType<ScreeningResult>().toList();
-    return jsonEncode({
-      'app': 'SmartHealthAI',
-      'v': 1,
-      'age': p.age,
-      'sex': p.sexMale ? 'M' : 'F',
-      if (p.bmi != null) 'bmi': double.parse(p.bmi!.toStringAsFixed(1)),
-      'res': [
-        for (final r in rs)
-          {
-            'm': r.module.name,
-            'd': fmtDate(r.time),
-            's': r.score,
-            't': r.triage.name[0].toUpperCase(),
-            'h': r.headline,
-            if (r.inputs['glucose'] != null) 'glu': r.inputs['glucose'],
-            if (r.details['sys'] != null) 'bp': '${(r.details['sys'] as num).round()}/${(r.details['dia'] as num).round()}',
-            if (r.details['hb'] != null) 'hb': r.details['hb'],
-          }
-      ],
-    });
+    final b = StringBuffer()
+      ..writeln('SmartHealth AI - ${t('referral_slip')}')
+      ..write('${t(p.sexMale ? 'male' : 'female')}, ${p.age} ${t('years')}');
+    if (p.bmi != null) b.write(' | BMI ${p.bmi!.toStringAsFixed(1)}');
+    b.writeln();
+    for (final r in rs) {
+      final band = AppColors.watch(r.triage, r.score) ? 'triage_watch' : 'triage_${r.triage.name}';
+      b.writeln('');
+      b.writeln('${fmtDate(r.time)} - ${t(moduleIconLabel(r.module))}');
+      b.writeln(t(r.headline));
+      b.write('${t('score')}: ${r.score}/100 - ${t(band)}');
+      if (r.inputs['glucose'] != null) b.write(' | ${t('sugar')}: ${(r.inputs['glucose'] as num).round()} mg/dL');
+      if (r.details['sys'] != null) b.write(' | BP ${(r.details['sys'] as num).round()}/${(r.details['dia'] as num).round()}');
+      if (r.details['hb'] != null) b.write(' | Hb ${r.details['hb']} g/dL');
+      b.writeln();
+    }
+    b
+      ..writeln('')
+      ..write(t('qr_disclaimer'));
+    return b.toString();
   }
 
   @override
@@ -67,7 +70,7 @@ class QrCardScreen extends StatelessWidget {
                 leading: Icon(moduleIcon(r.module), color: AppColors.module[r.module]),
                 title: Text(context.tr(moduleIconLabel(r.module))),
                 subtitle: Text(context.tr(r.headline)),
-                trailing: TriagePill(r.triage),
+                trailing: TriagePill(r.triage, score: r.score),
               ),
           ]),
         ),

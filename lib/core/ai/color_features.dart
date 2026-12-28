@@ -119,6 +119,33 @@ class ColorFeatures {
   }
 
   /// Newborn skin on the colour card: centre window = skin, outer ring = white/grey reference.
+  /// Adult eye-white yellowness (beta colour check, no trained model).
+  /// Finds the whitish pixels of the eye white in the centre of the photo and compares their
+  /// yellowness (Lab b*) with the brightest highlights, which carry the colour of the room light.
+  /// Returns null if not enough eye white is visible.
+  static Map<String, double>? eyeWhite(img.Image im) {
+    final s = _sample(im);
+    final lab = <(double, double, double)>[];
+    for (var i = 0; i < s.r.length; i++) {
+      final y = s.yy[i], x = s.xx[i];
+      if (y < 0.2 || y > 0.8 || x < 0.1 || x > 0.9) continue;
+      lab.add(srgbToLab(s.r[i], s.g[i], s.b[i]));
+    }
+    if (lab.length < 50) return null;
+    final ls = lab.map((e) => e.$1).toList();
+    final hi = q(ls, 0.98);
+    // white reference: the brightest pixels (light colour)
+    final ref = lab.where((e) => e.$1 >= hi).map((e) => e.$3).toList();
+    // eye white: light, not red (skin and blood vessels are red), below the highlights
+    final white = lab.where((e) => e.$1 > 55 && e.$1 < hi && e.$2 < 8).toList();
+    if (white.length < lab.length * 0.03 || ref.isEmpty) return null;
+    final bWhite = median(white.map((e) => e.$3).toList());
+    final bRef = median(ref);
+    final yellow = bWhite - bRef;
+    final index = ((yellow - 4) / 14).clamp(0.0, 1.0);
+    return {'eye_b': bWhite, 'ref_b': bRef, 'eye_yellow_delta': yellow, 'eye_yellow': index, 'eye_white_share': white.length / lab.length};
+  }
+
   static Map<String, double> jaundice(img.Image im) {
     final s = _sample(im);
     final cr = <double>[], cg = <double>[], cb = <double>[];

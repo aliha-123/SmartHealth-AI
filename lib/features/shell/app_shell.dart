@@ -8,6 +8,7 @@ import '../../widgets/ui.dart';
 import '../care/care_screen.dart';
 import '../emergency/sos_screen.dart';
 import '../home/home_screen.dart';
+import '../home/simple_home.dart';
 import '../more/more_screen.dart';
 import '../more/settings_screen.dart';
 import '../screening/screening_hub.dart';
@@ -41,7 +42,7 @@ class _AppShellState extends State<AppShell> {
       );
 
   Widget _build(BuildContext context) {
-    context.watch<AppState>();
+    if (context.watch<AppState>().simpleMode) return const SimpleHome();
     final pages = const [HomeScreen(), ScreeningHub(), TrendsScreen(), CareScreen(), MoreScreen()];
     final body = IndexedStack(index: _tab, children: pages);
     final sos = FloatingActionButton.extended(

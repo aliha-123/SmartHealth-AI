@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../core/data/models.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/services/tts_service.dart';
-import '../../core/theme/app_theme.dart';
 import '../../widgets/ui.dart';
 import '../screening/screening_hub.dart';
 
@@ -80,7 +79,7 @@ class _BodyExplainerScreenState extends State<BodyExplainerScreen> with SingleTi
             onHorizontalDragStart: (_) => setState(() => _auto = false),
             onHorizontalDragUpdate: (d) => setState(() => _angle += d.delta.dx / 90),
             onTapUp: (d) {
-              final hit = _BodyPainter.hitTest(d.localPosition, size, _angle);
+              final hit = _BodyPainter.organAt(d.localPosition, size, _angle);
               if (hit != null) _select(hit);
             },
             child: CustomPaint(size: size, painter: _BodyPainter(angle: _angle, selected: sel)),
@@ -144,7 +143,7 @@ class _BodyPainter extends CustomPainter {
     return (p: Offset(s.width / 2 + rx * w * persp, 10 + y * _h), depth: rz, scale: persp);
   }
 
-  static Organ? hitTest(Offset at, Size s, double angle) {
+  static Organ? organAt(Offset at, Size s, double angle) {
     Organ? best;
     var bestD = double.infinity;
     for (final o in organs) {

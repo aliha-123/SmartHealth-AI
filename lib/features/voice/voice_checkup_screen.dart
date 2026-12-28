@@ -60,6 +60,9 @@ class _VoiceCheckupScreenState extends State<VoiceCheckupScreen> {
   /// Started by a tap: browsers only allow sound after the user touches the page.
   Future<void> _start() async {
     setState(() => _started = true);
+    // load and connect the browser's voice first, or the first questions are silent
+    await TtsService.instance.warmUp(context.lang);
+    if (!mounted) return;
     if (!kIsWeb && !_sttReady) {
       try {
         _sttReady = await _stt.initialize();

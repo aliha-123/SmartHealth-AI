@@ -54,6 +54,41 @@ class TtsService {
     } catch (_) {}
   }
 
+  bool _warm = false;
+
+  /// Browsers (especially Edge with its online Urdu voices) load voices in the background after
+  /// the page opens and stay silent until they have. Call this before a spoken flow: it waits for
+  /// the voice list, then says one silent word so the chosen voice is connected and ready.
+  Future<void> warmUp(String lang) async {
+    if (!kIsWeb || _warm) return;
+    try {
+      final sw = Stopwatch()..start();
+      while (sw.elapsedMilliseconds < 5000) {
+        final dynamic v = await _tts.getVoices;
+        if (v is List && v.isNotEmpty) break;
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      _ready = false; // pick the voice again now that the list is loaded
+      await _init(lang);
+      await _tts.setVolume(0.0);
+      await _tts.speak('.');
+      final w = Stopwatch()..start();
+      while (!speaking.value && w.elapsedMilliseconds < 4000) {
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      }
+      final started = speaking.value;
+      while (speaking.value && w.elapsedMilliseconds < 6000) {
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      }
+      _warm = started; // the voice answered, so later sentences will be heard
+    } catch (_) {}
+    try {
+      await _tts.stop();
+      await _tts.setVolume(1.0);
+    } catch (_) {}
+    speaking.value = false;
+  }
+
   Future<void> stop() async {
     _gen++;
     speaking.value = false;

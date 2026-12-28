@@ -30,7 +30,7 @@ jobs:
           fi
           if [ ! -f smarthealth_src.tar.xz ]; then echo "nothing to unpack"; echo "go=no" >> $GITHUB_OUTPUT; exit 0; fi
           tar -xJf smarthealth_src.tar.xz
-          if [ -f smarthealth.patch ]; then git apply smarthealth.patch; rm -f smarthealth.patch; fi
+          if [ -f smarthealth.patch ]; then git apply --exclude=.github/workflows/* smarthealth.patch; rm -f smarthealth.patch; fi
           git rm -q --cached smarthealth_src.tar.xz 2>/dev/null || true
           rm -f smarthealth_src.tar.xz
           git config user.name "Aliha Iqbal"

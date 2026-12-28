@@ -1,0 +1,42 @@
+name: Make Dr. Sehat voice clips
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tool/voice_lines.json
+      - tool/make_voices.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: voices
+  cancel-in-progress: true
+
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install edge-tts
+      - name: Make clips with Microsoft neural voices
+        run: python3 tool/make_voices.py
+      - name: Save clips to the repository
+        run: |
+          git config user.name "Aliha Iqbal"
+          git config user.email "alihaiqbal78@gmail.com"
+          git add assets/voice
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Update Dr. Sehat voice clips"
+          git pull --rebase
+          git push
+      - name: Rebuild the app with the new clips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref main --repo ${{ github.repository }}

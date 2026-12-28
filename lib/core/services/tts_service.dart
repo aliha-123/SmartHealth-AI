@@ -10,6 +10,7 @@ class TtsService {
   bool _ready = false;
   String? _lang;
   bool _handlers = false;
+  int _gen = 0; // changes with every new sentence, so an old retry never talks over a new one
 
   /// True while the app is speaking - Dr. Sehat moves his mouth.
   final ValueNotifier<bool> speaking = ValueNotifier(false);
@@ -41,14 +42,20 @@ class TtsService {
   }
 
   Future<void> speak(String text, String lang) async {
+    _gen++;
     await _init(lang);
     try {
       await _tts.stop();
+      // Chrome and Edge silently drop a sentence that starts right after a stop; a short pause fixes it
+      // and lets the old "cancelled" event arrive before the new sentence starts
+      if (kIsWeb) await Future<void>.delayed(const Duration(milliseconds: 180));
+      speaking.value = false;
       await _tts.speak(text);
     } catch (_) {}
   }
 
   Future<void> stop() async {
+    _gen++;
     speaking.value = false;
     try {
       await _tts.stop();
@@ -59,22 +66,28 @@ class TtsService {
   /// and in browsers: waits for the voice to start, then to stop, with a time limit from the text length
   /// (some browsers never report the end).
   Future<void> speakAndWait(String text, String lang) async {
-    await speak(text, lang);
-    final limit = Duration(milliseconds: 2500 + text.length * 95);
-    final sw = Stopwatch()..start();
-    // wait up to 1.5 s for speech to start
-    while (!speaking.value && sw.elapsedMilliseconds < 1500) {
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+    Future<bool> waitFor(bool Function() ok, int ms) async {
+      final sw = Stopwatch()..start();
+      while (!ok() && sw.elapsedMilliseconds < ms) {
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      }
+      return ok();
     }
-    if (!speaking.value) {
-      // no start event (blocked or unsupported): give the reader a short pause instead
-      await Future<void>.delayed(Duration(milliseconds: 600 + text.length * 20));
-      return;
+
+    // try twice: if the browser dropped the sentence, say it again
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final said = speak(text, lang); // speak() bumps _gen before its first await
+      final mine = _gen;
+      await said;
+      if (await waitFor(() => speaking.value || _gen != mine, 1800)) {
+        if (_gen != mine) return; // something newer is being said
+        await waitFor(() => !speaking.value || _gen != mine, 2500 + text.length * 95);
+        if (_gen == mine) speaking.value = false;
+        return;
+      }
     }
-    while (speaking.value && sw.elapsed < limit) {
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-    }
-    speaking.value = false;
+    // no voice available: give the reader a short pause instead
+    await Future<void>.delayed(Duration(milliseconds: 600 + text.length * 20));
   }
 
   /// Saves the spoken text as an audio file (Urdu voice-note report, I6). Android/iOS only.

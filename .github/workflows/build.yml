@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths-ignore:
       - smarthealth_src.tar.xz
+      - smarthealth_src.part*
+      - .github/workflows/unpack.yml
   pull_request:
   workflow_dispatch:
 

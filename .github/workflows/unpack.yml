@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - smarthealth_src.tar.xz
+      - smarthealth_src.part*
   workflow_dispatch:
 
 permissions:
@@ -16,17 +17,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Extract archive and commit files
+        id: unpack
         run: |
-          if [ ! -f smarthealth_src.tar.xz ]; then echo "nothing to unpack"; exit 0; fi
+          # the archive can come in text parts: smarthealth_src.part1of3, part2of3, ...
+          parts=$(ls smarthealth_src.part*of* 2>/dev/null | sort || true)
+          if [ -n "$parts" ]; then
+            total=$(echo "$parts" | head -1 | sed 's/.*of//')
+            have=$(echo "$parts" | wc -l)
+            if [ "$have" != "$total" ]; then echo "waiting for parts ($have of $total)"; echo "go=no" >> $GITHUB_OUTPUT; exit 0; fi
+            cat $parts | base64 -d > smarthealth_src.tar.xz
+            git rm -q $parts
+          fi
+          if [ ! -f smarthealth_src.tar.xz ]; then echo "nothing to unpack"; echo "go=no" >> $GITHUB_OUTPUT; exit 0; fi
           tar -xJf smarthealth_src.tar.xz
-          git rm -q --cached smarthealth_src.tar.xz
+          git rm -q --cached smarthealth_src.tar.xz 2>/dev/null || true
           rm -f smarthealth_src.tar.xz
           git config user.name "Aliha Iqbal"
           git config user.email "alihaiqbal78@gmail.com"
           git add -A
           git commit -m "Update app source"
           git push
+          echo "go=yes" >> $GITHUB_OUTPUT
       - name: Start the app build
+        if: steps.unpack.outputs.go == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run build.yml --ref main --repo ${{ github.repository }}
+        run: |
+          gh workflow run build.yml --ref main --repo ${{ github.repository }}
+          if [ -f tool/voice_lines.json ]; then gh workflow run voices.yml --ref main --repo ${{ github.repository }} || true; fi

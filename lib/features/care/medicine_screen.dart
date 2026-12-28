@@ -8,6 +8,7 @@ import '../../core/services/notification_service.dart';
 import '../../core/services/prayer_times.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/ui.dart';
+import 'medicine_box_screen.dart';
 
 /// Medicine helper (D9): reminders (clock or prayer time, D3), refill countdown, generic names.
 /// It never suggests or changes doses.
@@ -138,7 +139,13 @@ class MedicineScreen extends StatelessWidget {
     final s = context.watch<AppState>();
     final meds = s.medicines.where((m) => m.profileId == s.activeProfileId).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('medicines'))),
+      appBar: AppBar(title: Text(context.tr('medicines')), actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicineBoxScreen())),
+          icon: const Icon(Icons.grid_view_rounded),
+          label: Text(context.tr('mb_title')),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(context, null), icon: const Icon(Icons.add), label: Text(context.tr('add_medicine'))),
       body: PageBody(maxWidth: 800, children: [
         if (meds.isEmpty) EmptyState(icon: Icons.medication_rounded, title: context.tr('no_medicines'), body: context.tr('no_medicines_body')),

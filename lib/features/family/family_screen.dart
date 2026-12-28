@@ -10,6 +10,7 @@ import '../home/home_screen.dart';
 import '../profile/profile_form.dart';
 import 'care_tasks_screen.dart';
 import 'contacts_screen.dart';
+import 'family_tree_screen.dart';
 
 /// Family profiles (G1): one phone, many family members. Shows who needs attention and who hasn't
 /// checked in for a while (G2).
@@ -39,6 +40,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
       ),
       body: PageBody(children: [
         OptionGrid(minTile: 170, children: [
+          AppCard(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyTreeScreen())),
+            child: Row(children: [const IconBubble(Icons.account_tree_rounded, color: Color(0xFF1F7A45)), gap12, Expanded(child: Text(context.tr('tree_title'), style: context.tt.titleSmall))]),
+          ),
           AppCard(
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactsScreen())),
             child: Row(children: [const IconBubble(Icons.shield_rounded, color: Color(0xFF6C4CD8)), gap12, Expanded(child: Text(context.tr('guardians'), style: context.tt.titleSmall))]),

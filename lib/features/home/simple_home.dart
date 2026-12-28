@@ -7,7 +7,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/services/tts_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/ui.dart';
-import '../care/medicine_screen.dart';
+import '../care/medicine_box_screen.dart';
 import '../care/ok_check.dart';
 import '../chat/chat_screen.dart';
 import '../emergency/sos_screen.dart';
@@ -33,7 +33,7 @@ class SimpleHome extends StatelessWidget {
       (Icons.water_drop_rounded, 'simple_sugar', AppColors.module[Module.diabetes]!, () => openScreening(context, Module.diabetes)),
       (Icons.speed_rounded, 'simple_bp', AppColors.module[Module.bp]!, () => openScreening(context, Module.bp)),
       (Icons.mic_rounded, 'simple_voice', const Color(0xFF6C4CD8), () => go('simple_voice', () => const VoiceCheckupScreen())),
-      (Icons.medication_rounded, 'simple_medicine', const Color(0xFF1F7A45), () => go('simple_medicine', () => const MedicineScreen())),
+      (Icons.medication_rounded, 'simple_medicine', const Color(0xFF1F7A45), () => go('simple_medicine', () => const MedicineBoxScreen())),
       (Icons.add_chart_rounded, 'simple_add', const Color(0xFF2B7BB9), () => showAddReading(context)),
       (Icons.chat_rounded, 'simple_ask', AppColors.teal, () => go('simple_ask', () => const ChatScreen())),
     ];

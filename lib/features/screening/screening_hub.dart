@@ -7,8 +7,10 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/insights.dart';
 import '../../widgets/ui.dart';
+import '../fun/body_explainer_screen.dart';
 import '../fun/future_you_screen.dart';
 import '../fun/health_garden_screen.dart';
+import '../fun/monthly_story_screen.dart';
 import '../fun/myth_game_screen.dart';
 import '../fun/plate_game_screen.dart';
 import '../history/history_screen.dart';
@@ -109,7 +111,9 @@ class ScreeningHub extends StatelessWidget {
           SectionHeader(context.tr('play_learn'), subtitle: context.tr('play_learn_sub')),
           OptionGrid(minTile: 220, children: [
             _TestTile(Icons.elderly_rounded, 'fy_title', 'fy_menu_sub', () => const FutureYouScreen()),
+            _TestTile(Icons.auto_stories_rounded, 'st_menu', 'st_menu_sub', () => const MonthlyStoryScreen()),
             _TestTile(Icons.park_rounded, 'garden_title', 'garden_menu_sub', () => const HealthGardenScreen()),
+            _TestTile(Icons.accessibility_new_rounded, 'body_title', 'body_menu_sub', () => const BodyExplainerScreen()),
             _TestTile(Icons.quiz_rounded, 'mf_title', 'mf_menu_sub', () => const MythGameScreen()),
             _TestTile(Icons.restaurant_rounded, 'plate_title', 'plate_menu_sub', () => const PlateGameScreen()),
           ]),

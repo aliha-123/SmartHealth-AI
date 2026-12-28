@@ -14,6 +14,7 @@ import '../family/family_screen.dart';
 import '../history/history_screen.dart';
 import '../reports/reports_screen.dart';
 import 'ai_info_screen.dart';
+import 'demo_tour_screen.dart';
 import 'devices_screen.dart';
 import 'privacy_screen.dart';
 import 'settings_screen.dart';
@@ -43,6 +44,8 @@ class MoreScreen extends StatelessWidget {
         child: PageBody(children: [
           gap8,
           Text(context.tr('nav_more'), style: context.tt.headlineMedium),
+          gap12,
+          tile(Icons.play_circle_fill_rounded, 'tour_title', () => const DemoTourScreen(), color: AppColors.teal, sub: 'tour_menu_sub'),
           gap12,
           // quick language + theme switch, always visible
           AppCard(
